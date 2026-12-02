@@ -13,8 +13,8 @@ android {
         applicationId = "com.tonbiattack.museautoapprove"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     // リリース署名は CI の Secret から渡す。ローカルで release を作るときは
