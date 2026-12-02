@@ -32,7 +32,7 @@ class ApprovalEngineTest {
     }
 
     @Test
-    fun disabled_settings_produce_nothing() {
+    fun disabled_settings_list_waiting_approvals_without_clicking() {
         val outcome = ApprovalEngine().evaluate(
             listOf(card("Open example.com?")),
             all.copy(enabled = false),
@@ -40,8 +40,8 @@ class ApprovalEngineTest {
         )
 
         assertTrue(outcome.clicks.isEmpty())
-        assertTrue(outcome.pending.isEmpty())
-        assertTrue(outcome.logs.isEmpty())
+        assertEquals(PolicyReason.DISABLED, outcome.pending.single().reason)
+        assertEquals(LogResult.WAITING, outcome.logs.single().result)
     }
 
     @Test
@@ -143,13 +143,29 @@ class ApprovalEngineTest {
     }
 
     @Test
-    fun disabled_settings_clear_waiting_approvals() {
+    fun disabled_settings_keep_the_approval_waiting() {
         val engine = ApprovalEngine()
         val settings = AppSettings(enabled = true)
 
         engine.evaluate(listOf(card("Open example.com?")), settings, now = 10_000L)
         val outcome = engine.evaluate(listOf(card("Open example.com?")), settings.copy(enabled = false), now = 11_000L)
 
+        assertTrue(outcome.clicks.isEmpty())
+        assertEquals(PolicyReason.DISABLED, outcome.pending.single().reason)
+    }
+
+    @Test
+    fun allow_once_still_clicks_while_auto_approve_is_off() {
+        val engine = ApprovalEngine()
+        val settings = AppSettings(enabled = false)
+        val waiting = engine.evaluate(listOf(card("Open example.com?")), settings, now = 10_000L)
+
+        engine.allowOnce(waiting.pending.single().key)
+        val outcome = engine.evaluate(listOf(card("Open example.com?")), settings, now = 11_000L)
+
+        assertEquals(1, outcome.clicks.size)
+        assertTrue(!outcome.clicks.single().preferAlways)
+        assertEquals(LogResult.ALLOWED, outcome.logs.single().result)
         assertTrue(outcome.pending.isEmpty())
     }
 

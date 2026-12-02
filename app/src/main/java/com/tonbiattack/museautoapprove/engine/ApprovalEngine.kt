@@ -57,11 +57,8 @@ class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) 
 
     fun evaluate(cards: List<ApprovalCard>, settings: AppSettings, now: Long = clock()): Outcome {
         return synchronized(this) {
-            if (!settings.enabled || settings.emergencyStopped) {
-                waiting.clear()
-                return@synchronized Outcome()
-            }
-
+            // 自動承認がオフでも走査は続ける。押しはしないが、承認待ちと履歴には残して
+            // 「何が起きているか」を確認できるようにする。
             recentClicks.removeAll { now - it >= WINDOW_MS }
             var budget = MAX_CLICKS_PER_WINDOW - recentClicks.size
             var canClick = now - lastClickAt >= MIN_CLICK_INTERVAL_MS
@@ -79,7 +76,12 @@ class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) 
                 if (recentlyHandled(card, key, now)) continue
 
                 val once = allowOnceKeys.contains(key)
-                when (val decision = ApprovalPolicy.decide(parsed, settings, once)) {
+                val decision = when {
+                    settings.emergencyStopped -> PolicyDecision.Manual(PolicyReason.EMERGENCY)
+                    !settings.enabled && !once -> PolicyDecision.Manual(PolicyReason.DISABLED)
+                    else -> ApprovalPolicy.decide(parsed, settings, once)
+                }
+                when (decision) {
                     is PolicyDecision.Auto -> {
                         if (card.preview) {
                             // 畳まれた承認は開くだけ。開いた結果は次の走査で本体として現れる。

@@ -3,6 +3,7 @@ package com.tonbiattack.museautoapprove
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import com.tonbiattack.museautoapprove.core.Hosts
@@ -214,6 +215,7 @@ class MuseController(private val context: Context) {
     }
 
     fun allowOnce(item: PendingApproval) {
+        Log.d(TAG, "allowOnce key=${item.key}")
         engine.allowOnce(item.key)
         requestScan()
     }
@@ -352,11 +354,18 @@ class MuseController(private val context: Context) {
         "window.__MAA_ANDROID_RUNTIME__ && window.__MAA_ANDROID_RUNTIME__.scan(true)"
 
     private fun onCardsJson(payload: String) {
-        val raw = runCatching { json.decodeFromString<List<RawCard>>(payload) }.getOrNull() ?: return
-        val cards = raw.map { it.toCard() }
+        val cards = runCatching { json.decodeFromString<List<RawCard>>(payload) }.fold(
+            onSuccess = { raw -> raw.map { it.toCard() } },
+            onFailure = { error ->
+                Log.w(TAG, "card payload rejected", error)
+                return
+            },
+        )
+        Log.d(TAG, "cards=${cards.size} enabled=${settings.value.enabled}")
         val snapshot = settings.value
         worker.execute {
             val outcome = engine.evaluate(cards, snapshot)
+            Log.d(TAG, "decision clicks=${outcome.clicks.size} pending=${outcome.pending.size} logs=${outcome.logs.size}")
             pending.value = outcome.pending
             if (outcome.logs.isNotEmpty()) historyRepo.addAll(outcome.logs)
             dispatch(outcome)
@@ -437,6 +446,7 @@ class MuseController(private val context: Context) {
     }
 
     private companion object {
+        const val TAG = "MAA"
         const val BRIDGE_NAME = "MuseApprove"
         const val SCRIPT_ASSET = "muse_approval.js"
     }
