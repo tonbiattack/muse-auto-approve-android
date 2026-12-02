@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Muse Auto Approve</string>
+
+    <!-- Status chip -->
+    <string name="status_on">自動</string>
+    <string name="status_off">手動</string>
+    <string name="status_emergency">停止中</string>
+
+    <!-- Browser banners -->
+    <string name="banner_off_body">自動承認はオフです。承認はすべて手動になります。</string>
+    <string name="banner_off_action">有効にする</string>
+    <string name="banner_emergency_body">緊急停止中です。自動承認は行われません。</string>
+    <string name="banner_emergency_action">再開する</string>
+    <string name="page_error">ページを読み込めませんでした。</string>
+
+    <!-- Common actions -->
+    <string name="action_retry">再試行</string>
+    <string name="action_back">戻る</string>
+    <string name="action_forward">進む</string>
+    <string name="action_home">ホーム</string>
+    <string name="action_reload">再読み込み</string>
+    <string name="action_delete">削除</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_add">追加</string>
+    <string name="label_unknown">不明な要求</string>
+    <string name="upload_to">%1$s へのアップロード</string>
+
+    <!-- Waiting for manual approval -->
+    <string name="pending_sheet_title">手動承認待ち（%1$d件）</string>
+    <string name="pending_empty">承認待ちはありません。</string>
+    <string name="pending_allow_once">今回だけ許可</string>
+    <string name="pending_trust_site">このサイトを信頼</string>
+    <string name="pending_trust_action">この操作を信頼</string>
+    <string name="pending_trust_chat">チャット「%1$s」を信頼</string>
+
+    <!-- Reasons -->
+    <string name="reason_allowed_once">アプリから今回だけ許可しました</string>
+    <string name="reason_trusted_chat">チャットを信頼済み</string>
+    <string name="reason_trusted_site">サイトを信頼済み</string>
+    <string name="reason_trusted_action">操作を信頼済み</string>
+    <string name="reason_mode_all">すべて許可モード</string>
+    <string name="reason_disabled">自動承認はオフ</string>
+    <string name="reason_emergency">緊急停止中</string>
+    <string name="reason_purchase">購入・決済は自動承認しません</string>
+    <string name="reason_destructive">破壊的な操作は手動で確認してください</string>
+    <string name="reason_untrusted">信頼リストにありません</string>
+    <string name="reason_unknown">不明な要求です。内容を確認してください</string>
+    <string name="reason_rate_limited">承認が続いたため待機中</string>
+    <string name="reason_retry_exhausted">承認カードが反応しませんでした</string>
+
+    <!-- Kinds -->
+    <string name="kind_navigation">サイト移動</string>
+    <string name="kind_upload">アップロード</string>
+    <string name="kind_action">操作</string>
+    <string name="kind_unknown">不明</string>
+
+    <!-- Results -->
+    <string name="result_allowed">承認済み</string>
+    <string name="result_waiting">待機中</string>
+    <string name="result_blocked">保留</string>
+    <string name="result_handled">処理済み</string>
+    <string name="result_failed">失敗</string>
+
+    <!-- History -->
+    <string name="history_title">履歴</string>
+    <string name="history_count">%1$d件</string>
+    <string name="history_clear">消去</string>
+    <string name="history_empty">履歴はまだありません。</string>
+    <string name="history_clear_dialog_title">履歴を消去しますか？</string>
+    <string name="history_clear_dialog_body">この端末に保存された記録をすべて削除します。</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="settings_auto_title">自動承認</string>
+    <string name="settings_enabled">自動承認を有効にする</string>
+    <string name="settings_enabled_desc">Muse を開いている間、低リスクの要求を自動で承認します。</string>
+    <string name="settings_mode_title">承認する範囲</string>
+    <string name="settings_mode_trusted">信頼したものだけ</string>
+    <string name="settings_mode_trusted_desc">信頼したサイト・チャット・操作だけを承認します。</string>
+    <string name="settings_mode_all">すべて許可</string>
+    <string name="settings_mode_all_desc">すべての画面遷移。アップロードとツール操作は下のスイッチに従います。購入と破壊的な操作は手動のままです。</string>
+    <string name="settings_include_actions">アップロードと操作も含める</string>
+    <string name="settings_include_actions_desc">「すべて許可」のとき、ツールの操作とページのアップロードも承認します。</string>
+    <string name="settings_prefer_always">「常に許可」を優先</string>
+    <string name="settings_prefer_always_desc">カードに「常に許可」があればそちらを押します。</string>
+    <string name="settings_open_background">折りたたまれた承認を開く</string>
+    <string name="settings_open_background_desc">折りたたまれた承認を1件ずつ展開して内容を読み取ります。</string>
+    <string name="settings_notify">手動承認待ちを通知</string>
+    <string name="settings_notify_desc">承認待ちがある間、通知を表示します。</string>
+    <string name="settings_sites_title">信頼するサイト</string>
+    <string name="settings_sites_empty">信頼するサイトはありません。</string>
+    <string name="settings_site_add">サイトを追加</string>
+    <string name="settings_actions_title">信頼する操作</string>
+    <string name="settings_actions_empty">信頼する操作はありません。承認待ちから信頼できます。</string>
+    <string name="settings_actions_hint">操作はサイトごと、ツール名またはポリシーごとに信頼します。</string>
+    <string name="settings_chats_title">信頼するチャット</string>
+    <string name="settings_chats_empty">信頼するチャットはありません。</string>
+    <string name="settings_chat_add">チャットを追加</string>
+    <string name="settings_language_title">言語</string>
+    <string name="settings_language_auto">システム</string>
+    <string name="settings_language_ja">日本語</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_danger_title">停止</string>
+    <string name="settings_emergency_desc">緊急停止は、再開するまですべての自動承認を止めます。</string>
+    <string name="settings_emergency_stop">緊急停止</string>
+    <string name="settings_emergency_resume">自動承認を再開</string>
+    <string name="settings_reset">設定を初期化</string>
+    <string name="settings_reset_desc">ルールと設定を削除します。履歴は残ります。</string>
+    <string name="settings_about_title">このアプリについて</string>
+    <string name="settings_about_version">バージョン %1$s</string>
+    <string name="settings_about_disclaimer">Muse の非公式クライアントです。Muse とは関係ありません。自己責任で使用してください。</string>
+    <string name="settings_about_repo">GitHub リポジトリ</string>
+    <string name="settings_about_license">MIT ライセンス</string>
+    <string name="settings_reset_dialog_title">設定を初期化しますか？</string>
+    <string name="settings_reset_dialog_body">信頼したサイト・チャット・操作と設定を削除します。</string>
+    <string name="settings_rule_delete_title">このルールを削除しますか？</string>
+    <string name="settings_rule_delete_body">すぐに信頼しなくなります。</string>
+    <string name="settings_site_title_with_subdomains">%1$s（サブドメインを含む）</string>
+    <string name="settings_rule_chat_scope">対象チャット: %1$s</string>
+    <string name="settings_rule_any_site">すべてのサイト</string>
+    <string name="settings_site_dialog_title">サイトを信頼する</string>
+    <string name="settings_site_host_label">ホスト</string>
+    <string name="settings_site_host_hint">例: github.com</string>
+    <string name="settings_site_subdomains">サブドメインを含める</string>
+    <string name="settings_chat_dialog_title">チャットを信頼する</string>
+    <string name="settings_chat_name_label">チャット名</string>
+    <string name="settings_chat_hint">タスク本文に表示されるチャット名と完全一致で判定します。</string>
+    <string name="settings_chat_suggestions">検出したチャット</string>
+
+    <!-- Confirmations -->
+    <string name="enable_dialog_title">自動承認を有効にしますか？</string>
+    <string name="enable_dialog_body">Muse はサイトを開くとき、ツールを使うとき、ファイルをアップロードするときに承認を求めます。このアプリが承認できるのは許可した要求だけで、購入は自動承認しません。すべてを保証するものではありません。履歴を確認し、緊急停止をすぐ使えるようにしておいてください。</string>
+    <string name="enable_dialog_confirm">同意して有効にする</string>
+
+    <string name="stop_dialog_title">自動承認をオフにしますか？</string>
+    <string name="stop_dialog_body">承認待ちは Muse 側で処理するまで一覧に残ります。</string>
+    <string name="stop_dialog_confirm">オフにする</string>
+
+    <string name="emergency_stop_dialog_title">緊急停止しますか？</string>
+    <string name="emergency_stop_dialog_body">すべての自動承認をすぐに止めます。信頼ルールは残ります。</string>
+    <string name="emergency_stop_dialog_confirm">今すぐ止める</string>
+    <string name="emergency_resume_dialog_title">自動承認を再開しますか？</string>
+    <string name="emergency_resume_dialog_body">信頼したルールが再び有効になります。</string>
+    <string name="emergency_resume_dialog_confirm">再開する</string>
+
+    <!-- WebView messages -->
+    <string name="window_blocked">ポップアップウィンドウには対応していません</string>
+    <string name="download_blocked">このアプリではダウンロードを扱いません</string>
+    <string name="blocked_link">このリンクは開けません</string>
+    <string name="external_opened">外部アプリで開きました</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">手動承認待ち</string>
+    <string name="notification_channel_description">Muse が手動承認を待っている間に通知します</string>
+    <string name="notification_title">承認待ちが %1$d 件あります</string>
+    <string name="notification_body">アプリを開いて確認してください</string>
+</resources>

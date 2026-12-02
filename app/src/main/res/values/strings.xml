@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Muse Auto Approve</string>
+
+    <!-- Status chip -->
+    <string name="status_on">ON</string>
+    <string name="status_off">OFF</string>
+    <string name="status_emergency">STOPPED</string>
+
+    <!-- Browser banners -->
+    <string name="banner_off_body">Auto-approve is off. Every approval stays manual.</string>
+    <string name="banner_off_action">Enable</string>
+    <string name="banner_emergency_body">Emergency stop is on. Nothing is approved automatically.</string>
+    <string name="banner_emergency_action">Resume</string>
+    <string name="page_error">The page could not be loaded.</string>
+
+    <!-- Common actions -->
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_forward">Forward</string>
+    <string name="action_home">Home</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_add">Add</string>
+    <string name="label_unknown">Unknown request</string>
+    <string name="upload_to">Upload to %1$s</string>
+
+    <!-- Waiting for manual approval -->
+    <string name="pending_sheet_title">Manual approvals (%1$d)</string>
+    <string name="pending_empty">Nothing is waiting for approval.</string>
+    <string name="pending_allow_once">Allow once</string>
+    <string name="pending_trust_site">Trust this site</string>
+    <string name="pending_trust_action">Trust this action</string>
+    <string name="pending_trust_chat">Trust chat \"%1$s\"</string>
+
+    <!-- Reasons -->
+    <string name="reason_allowed_once">Approved once from the app</string>
+    <string name="reason_trusted_chat">Chat is trusted</string>
+    <string name="reason_trusted_site">Site is trusted</string>
+    <string name="reason_trusted_action">Action is trusted</string>
+    <string name="reason_mode_all">Mode allows every request</string>
+    <string name="reason_disabled">Auto-approve is off</string>
+    <string name="reason_emergency">Emergency stop is on</string>
+    <string name="reason_purchase">Purchases are never approved automatically</string>
+    <string name="reason_destructive">Destructive actions need a manual approval</string>
+    <string name="reason_untrusted">Not in the trusted list</string>
+    <string name="reason_unknown">Unknown request, review it yourself</string>
+    <string name="reason_rate_limited">Too many approvals, waiting a moment</string>
+    <string name="reason_retry_exhausted">The approval card did not respond</string>
+
+    <!-- Kinds -->
+    <string name="kind_navigation">Navigation</string>
+    <string name="kind_upload">Upload</string>
+    <string name="kind_action">Action</string>
+    <string name="kind_unknown">Unknown</string>
+
+    <!-- Results -->
+    <string name="result_allowed">Approved</string>
+    <string name="result_waiting">Waiting</string>
+    <string name="result_blocked">Blocked</string>
+    <string name="result_handled">Handled</string>
+    <string name="result_failed">Failed</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_count">%1$d entries</string>
+    <string name="history_clear">Clear</string>
+    <string name="history_empty">No history yet.</string>
+    <string name="history_clear_dialog_title">Clear history?</string>
+    <string name="history_clear_dialog_body">All records stored on this device are deleted.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_auto_title">Auto-approve</string>
+    <string name="settings_enabled">Enable auto-approve</string>
+    <string name="settings_enabled_desc">Approves low-risk requests while Muse is open.</string>
+    <string name="settings_mode_title">What to approve</string>
+    <string name="settings_mode_trusted">Trusted items only</string>
+    <string name="settings_mode_trusted_desc">Only sites, chats and actions you trust.</string>
+    <string name="settings_mode_all">Everything</string>
+    <string name="settings_mode_all_desc">Every navigation. Uploads and tool actions follow the toggle below. Purchases and destructive actions still need a manual approval.</string>
+    <string name="settings_include_actions">Include uploads and actions</string>
+    <string name="settings_include_actions_desc">With Everything mode, also approve tool actions and page uploads.</string>
+    <string name="settings_prefer_always">Prefer \"Always allow\"</string>
+    <string name="settings_prefer_always_desc">Clicks the always-allow option when the card offers one.</string>
+    <string name="settings_open_background">Open collapsed approvals</string>
+    <string name="settings_open_background_desc">Expands one collapsed approval at a time so it can be read.</string>
+    <string name="settings_notify">Notify for manual approvals</string>
+    <string name="settings_notify_desc">Shows a notification while approvals are waiting.</string>
+    <string name="settings_sites_title">Trusted sites</string>
+    <string name="settings_sites_empty">No trusted sites.</string>
+    <string name="settings_site_add">Add a site</string>
+    <string name="settings_actions_title">Trusted actions</string>
+    <string name="settings_actions_empty">No trusted actions. Trust one from a waiting approval.</string>
+    <string name="settings_actions_hint">Actions are trusted per site and per tool name or policy.</string>
+    <string name="settings_chats_title">Trusted chats</string>
+    <string name="settings_chats_empty">No trusted chats.</string>
+    <string name="settings_chat_add">Add a chat</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_auto">System</string>
+    <string name="settings_language_ja">Japanese</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_danger_title">Stop</string>
+    <string name="settings_emergency_desc">Emergency stop disables every automatic approval until you resume.</string>
+    <string name="settings_emergency_stop">Emergency stop</string>
+    <string name="settings_emergency_resume">Resume auto-approve</string>
+    <string name="settings_reset">Reset settings</string>
+    <string name="settings_reset_desc">Deletes rules and preferences. History is kept.</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_disclaimer">Unofficial client. Not affiliated with Muse. Use at your own risk.</string>
+    <string name="settings_about_repo">GitHub repository</string>
+    <string name="settings_about_license">MIT License</string>
+    <string name="settings_reset_dialog_title">Reset settings?</string>
+    <string name="settings_reset_dialog_body">Trusted sites, chats, actions and preferences are deleted.</string>
+    <string name="settings_rule_delete_title">Delete this rule?</string>
+    <string name="settings_rule_delete_body">The app stops trusting it immediately.</string>
+    <string name="settings_site_title_with_subdomains">%1$s (and subdomains)</string>
+    <string name="settings_rule_chat_scope">Only in: %1$s</string>
+    <string name="settings_rule_any_site">Any site</string>
+    <string name="settings_site_dialog_title">Trust a site</string>
+    <string name="settings_site_host_label">Host</string>
+    <string name="settings_site_host_hint">Example: github.com</string>
+    <string name="settings_site_subdomains">Include subdomains</string>
+    <string name="settings_chat_dialog_title">Trust a chat</string>
+    <string name="settings_chat_name_label">Chat name</string>
+    <string name="settings_chat_hint">Matched exactly against the chat name in the task text.</string>
+    <string name="settings_chat_suggestions">Detected chats</string>
+
+    <!-- Confirmations -->
+    <string name="enable_dialog_title">Turn on auto-approve?</string>
+    <string name="enable_dialog_body">Muse asks before it opens sites, uses tools or uploads files. This app can approve only the requests you allow, and it never approves purchases. Nothing is guaranteed: review the history and keep the emergency stop close.</string>
+    <string name="enable_dialog_confirm">I understand, enable</string>
+
+    <string name="stop_dialog_title">Turn off auto-approve?</string>
+    <string name="stop_dialog_body">Waiting approvals stay in the list until you handle them in Muse.</string>
+    <string name="stop_dialog_confirm">Turn off</string>
+
+    <string name="emergency_stop_dialog_title">Emergency stop?</string>
+    <string name="emergency_stop_dialog_body">Every automatic approval stops immediately. Trusted rules are kept.</string>
+    <string name="emergency_stop_dialog_confirm">Stop now</string>
+    <string name="emergency_resume_dialog_title">Resume auto-approve?</string>
+    <string name="emergency_resume_dialog_body">Trusted rules become active again.</string>
+    <string name="emergency_resume_dialog_confirm">Resume</string>
+
+    <!-- WebView messages -->
+    <string name="window_blocked">Pop-up windows are not supported</string>
+    <string name="download_blocked">Downloads are not handled by this app</string>
+    <string name="blocked_link">This link cannot be opened</string>
+    <string name="external_opened">Opened in another app</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Manual approvals</string>
+    <string name="notification_channel_description">Notifies while Muse is waiting for manual approvals</string>
+    <string name="notification_title">%1$d waiting for approval</string>
+    <string name="notification_body">Open the app to review them</string>
+</resources>
