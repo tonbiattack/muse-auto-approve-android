@@ -12,6 +12,8 @@
     <string name="banner_off_action">Enable</string>
     <string name="banner_emergency_body">Emergency stop is on. Nothing is approved automatically.</string>
     <string name="banner_emergency_action">Resume</string>
+    <string name="banner_monitoring_paused_body">Monitoring stopped while the screen was off or the app was in the background. It was re-checked after returning.</string>
+    <string name="banner_monitoring_paused_action">Got it</string>
     <string name="page_error">The page could not be loaded.</string>
 
     <!-- Common actions -->
@@ -88,6 +90,10 @@
     <string name="settings_open_background_desc">Expands one collapsed approval at a time so it can be read.</string>
     <string name="settings_notify">Notify for manual approvals</string>
     <string name="settings_notify_desc">Shows a notification while approvals are waiting.</string>
+    <string name="settings_notify_completed">Notify when a task completes</string>
+    <string name="settings_notify_completed_desc">Detected from the page state of Muse. It may not fire for every task.</string>
+    <string name="settings_notify_failed">Notify when a task fails</string>
+    <string name="settings_notify_failed_desc">Uses the same detection as task completion.</string>
     <string name="settings_sites_title">Trusted sites</string>
     <string name="settings_sites_empty">No trusted sites.</string>
     <string name="settings_site_add">Add a site</string>
@@ -155,4 +161,10 @@
     <string name="notification_channel_description">Notifies while Muse is waiting for manual approvals</string>
     <string name="notification_title">%1$d waiting for approval</string>
     <string name="notification_body">Open the app to review them</string>
+    <string name="notification_task_channel_name">Task status</string>
+    <string name="notification_task_channel_description">Notifies when a Muse task completes or fails</string>
+    <string name="notification_task_completed_title">Task completed</string>
+    <string name="notification_task_failed_title">Task failed</string>
+    <string name="notification_task_body">Chat: %1$s</string>
+    <string name="notification_task_unknown_chat">Muse</string>
 </resources>

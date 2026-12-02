@@ -27,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.tonbiattack.museautoapprove.MuseController
 import com.tonbiattack.museautoapprove.R
 import com.tonbiattack.museautoapprove.data.AppSettings
+import com.tonbiattack.museautoapprove.monitor.MonitoringState
 
 @Composable
 fun BrowserContent(
@@ -34,8 +35,11 @@ fun BrowserContent(
     settings: AppSettings,
     loading: Boolean,
     pageError: Boolean,
+    monitoring: MonitoringState,
+    monitoringInterrupted: Boolean,
     onEnable: () -> Unit,
     onResume: () -> Unit,
+    onDismissInterrupted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -54,6 +58,17 @@ fun BrowserContent(
                 onAction = onEnable,
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 content = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // 消灯・バックグラウンドで止まっていたことを黙って隠さない。
+        if (monitoringInterrupted && monitoring.isMonitoring) {
+            WarningBanner(
+                text = stringResource(R.string.banner_monitoring_paused_body),
+                actionLabel = stringResource(R.string.banner_monitoring_paused_action),
+                onAction = onDismissInterrupted,
+                container = MaterialTheme.colorScheme.tertiaryContainer,
+                content = MaterialTheme.colorScheme.onTertiaryContainer,
             )
         }
 

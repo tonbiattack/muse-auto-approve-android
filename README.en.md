@@ -12,6 +12,8 @@ It is the Android port of the Chrome extension [muse-auto-approve](https://githu
 - Reads approval cards and automatically approves only trusted sites, chats and actions
 - Turns auto-approve on and off, chooses a mode (trusted items only / everything), and provides an emergency stop
 - Shows the approval history on the device (up to 200 entries), the manual approval queue, and a notification while approvals wait
+- Optional notifications when a task completes or fails (experimental)
+- Tells you when monitoring was paused by the screen going off or the app being in the background
 - Japanese and English UI
 
 ## What it never does
@@ -79,16 +81,34 @@ Safety limits: the app clicks at most one card per scan, no more than once every
 | Runtime | Desktop Chrome | Android WebView |
 | Decision logic | content script (JavaScript) | Kotlin (`ApprovalPolicy` / `ApprovalEngine`) |
 | Injected scripts | content / shared / bridge | One main-world script that only reads the DOM and clicks |
-| Notifications | Toolbar badge | Notification for manual approvals |
-| Background | Works while the tab lives | The OS may suspend it |
+| Notifications | Toolbar badge | Manual approvals + task completed/failed (experimental) |
+| Background | Works while the tab lives | Stops with the screen off or in the background (below) |
 | Tabs | Multiple | One WebView |
 | Purchases / destructive actions | Configurable | Always manual |
 
+## Background, screen-off and notifications
+
+- **Scanning stops while the screen is off (verified on a physical device).** On an OPPO CPH2699 (Android 16), an approval card injected with the screen off was not detected for 30 seconds; it was detected immediately after turning the screen on. The OS suspends WebView timers, and the app cannot work around it.
+- When monitoring was paused, the app says so after returning ("Monitoring stopped while the screen was off...") and scans again. It never pretends it kept working.
+- Approvals that appear while scanning is paused are **not approved until you return**; they are judged again on return.
+- Behaviour while the app is closed is not guaranteed; there is no continuous background monitoring.
+
+### Notifications
+
+- **Manual approvals**: a notification while approvals are waiting, with the count. Tapping opens the app.
+- **Task completed / failed**: optional. This is an experimental detection based on the page state (react-query cache); it may not fire for every task. The same result for the same task is not repeated for 30 minutes.
+- You cannot approve from a notification. Approvals always happen in the app.
+- Tapping a notification only opens the app; it does not jump to the chat.
+
+### Multiple chats
+
+- Every approval card on the page is evaluated, whichever chat it belongs to. The pending list shows the chat name, so you can tell them apart.
+- "Trust this chat" auto-approves only that chat. A per-chat list or per-chat monitoring switch is not implemented.
+
 ## Known limitations
 
-- **Verification is limited to an emulator.** On an Android 16 (API 36) emulator, the app was checked for launch, loading muse.ai, card detection, manual approval, auto-approval, trust settings, history and the Japanese UI. The approval cards used were synthetic cards that mimic Muse's DOM; **the real Muse approval flow and physical devices are not verified.** If Muse changes its cards' DOM, auto-approval stops working (manual approval still works).
-- **WebView may pause in the background or with the screen off.** Android suspends background WebView timers and networking; the app resumes when you bring it back, but continuous background operation is not guaranteed. The notification only reports that approvals are waiting.
-- **No task-completion notification**, because Muse exposes no stable completion event.
+- **Verification covers an emulator and an OPPO device (Android 16).** Launch, loading muse.ai, card detection, manual approval, auto-approval, trust settings, history, the Japanese UI and recovery from screen-off were checked. The approval cards were synthetic cards that mimic Muse's DOM; **the real Muse approval flow is not verified.** If Muse changes its card DOM, auto-approval stops working (manual approval still works).
+- **Scanning stops with the screen off or in the background.** See "Background, screen-off and notifications".
 - Downloads, pop-ups and `target="_blank"` links cannot be opened in the app.
 - Clearing WebView cookies requires logging in again. Uninstalling removes settings and history.
 - The app depends on Muse card selectors such as `data-testid="hatch-inline-approval-card"`.

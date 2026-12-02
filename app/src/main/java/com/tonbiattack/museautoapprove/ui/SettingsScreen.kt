@@ -120,6 +120,24 @@ fun SettingsScreen(
                             if (value) onRequestNotifications()
                         },
                     )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_notify_completed),
+                        description = stringResource(R.string.settings_notify_completed_desc),
+                        checked = settings.notifyCompleted,
+                        onCheckedChange = { value ->
+                            controller.update { it.copy(notifyCompleted = value) }
+                            if (value) onRequestNotifications()
+                        },
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_notify_failed),
+                        description = stringResource(R.string.settings_notify_failed_desc),
+                        checked = settings.notifyFailed,
+                        onCheckedChange = { value ->
+                            controller.update { it.copy(notifyFailed = value) }
+                            if (value) onRequestNotifications()
+                        },
+                    )
                 }
             }
 

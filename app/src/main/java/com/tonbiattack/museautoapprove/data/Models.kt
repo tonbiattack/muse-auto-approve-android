@@ -51,6 +51,10 @@ data class AppSettings(
     val preferAlways: Boolean = true,
     val openBackground: Boolean = true,
     val notifyPending: Boolean = true,
+    /** タスク完了の通知。Muse の内部状態に依存する実験的な検出のため既定はオフ。 */
+    val notifyCompleted: Boolean = false,
+    /** タスク失敗の通知。同上。 */
+    val notifyFailed: Boolean = false,
     val language: String = "auto",
     val emergencyStopped: Boolean = false,
     val riskAccepted: Boolean = false,

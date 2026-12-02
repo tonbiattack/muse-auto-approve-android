@@ -13,7 +13,11 @@ import java.util.UUID
  * 暴走を防ぐため、1回の評価で押すのは最大1枚。加えて最小間隔・毎分の上限・
  * 同じ承認に対する再試行回数に制限をかける。
  */
-class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) {
+class ApprovalEngine(
+    private val clock: () -> Long = System::currentTimeMillis,
+    initialHandled: Map<String, Long> = emptyMap(),
+    private val onHandledChanged: (Map<String, Long>) -> Unit = {},
+) {
 
     data class ClickCommand(val token: Int, val preferAlways: Boolean, val clickId: String)
 
@@ -26,11 +30,23 @@ class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) 
 
     private val handledIds = HashMap<String, Long>()
     private val handledKeys = HashMap<String, Long>()
+
+    /** プロセス再生成時に復元した記録。押した直後と同じ扱いにせず、長めに抑止する。 */
+    private val restoredIds = HashSet<String>()
+    private val restoredKeys = HashSet<String>()
     private val clickCounts = HashMap<String, Int>()
     private val recentClicks = ArrayList<Long>()
     private val waiting = LinkedHashMap<String, PendingApproval>()
     private val allowOnceKeys = HashSet<String>()
     private var lastClickAt = 0L
+
+    init {
+        // プロセスが再生成されても、直前に押した承認を再度押さないようにする。
+        handledIds.putAll(initialHandled)
+        handledKeys.putAll(initialHandled)
+        restoredIds.addAll(initialHandled.keys)
+        restoredKeys.addAll(initialHandled.keys)
+    }
 
     /** 手動承認待ちの1件に「今回だけ許可」を付ける。次の評価でクリック対象になる。 */
     fun allowOnce(key: String) {
@@ -42,16 +58,23 @@ class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) 
         synchronized(this) { waiting.clear() }
     }
 
-    /** ページ遷移時など、文脈が変わったら全状態を捨てる。 */
+    /** ページ遷移時など、文脈が変わったら状態を捨てる。押した記録だけは残す（二重承認の防止）。 */
     fun reset() {
         synchronized(this) {
-            handledIds.clear()
-            handledKeys.clear()
             clickCounts.clear()
             recentClicks.clear()
             waiting.clear()
             allowOnceKeys.clear()
             lastClickAt = 0L
+        }
+    }
+
+    /** 設定を初期化したときなど、押した記録も含めて消す。 */
+    fun clearHandled() {
+        synchronized(this) {
+            handledIds.clear()
+            handledKeys.clear()
+            onHandledChanged(emptyMap())
         }
     }
 
@@ -170,15 +193,22 @@ class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) 
     private fun recentlyHandled(card: ApprovalCard, key: String, now: Long): Boolean {
         if (card.approvalId.isNotEmpty()) {
             val at = handledIds[card.approvalId] ?: return false
-            return now - at < RETRY_AFTER_MS
+            val window = if (card.approvalId in restoredIds) RESTORED_TTL_MS else RETRY_AFTER_MS
+            return now - at < window
         }
         val at = handledKeys[key] ?: return false
-        return now - at < RETRY_AFTER_MS
+        val window = if (key in restoredKeys) RESTORED_TTL_MS else RETRY_AFTER_MS
+        return now - at < window
     }
 
     private fun recordHandled(card: ApprovalCard, key: String, now: Long) {
-        if (card.approvalId.isNotEmpty()) handledIds[card.approvalId] = now
+        if (card.approvalId.isNotEmpty()) {
+            handledIds[card.approvalId] = now
+            restoredIds.remove(card.approvalId)
+        }
         handledKeys[key] = now
+        restoredKeys.remove(key)
+        onHandledChanged(handledIds + handledKeys)
     }
 
     private fun pendingOf(
@@ -222,5 +252,8 @@ class ApprovalEngine(private val clock: () -> Long = System::currentTimeMillis) 
         const val MIN_CLICK_INTERVAL_MS = 700L
         const val MAX_CLICKS_PER_APPROVAL = 3
         const val RETRY_AFTER_MS = 5_000L
+
+        /** 再起動をまたいで復元した記録を抑止する時間。HandledStore の保存期間と揃える。 */
+        const val RESTORED_TTL_MS = 10 * 60_000L
     }
 }
