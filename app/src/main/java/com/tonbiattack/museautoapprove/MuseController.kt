@@ -1,0 +1,470 @@
+package com.tonbiattack.museautoapprove
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.webkit.ValueCallback
+import android.webkit.WebView
+import com.tonbiattack.museautoapprove.core.Hosts
+import com.tonbiattack.museautoapprove.data.ActionRule
+import com.tonbiattack.museautoapprove.data.AppSettings
+import com.tonbiattack.museautoapprove.data.ApprovalKind
+import com.tonbiattack.museautoapprove.data.ApprovalLog
+import com.tonbiattack.museautoapprove.data.ChatRule
+import com.tonbiattack.museautoapprove.data.HistoryRepository
+import com.tonbiattack.museautoapprove.data.LogResult
+import com.tonbiattack.museautoapprove.data.SettingsRepository
+import com.tonbiattack.museautoapprove.data.SiteRule
+import com.tonbiattack.museautoapprove.engine.ApprovalCard
+import com.tonbiattack.museautoapprove.engine.ApprovalEngine
+import com.tonbiattack.museautoapprove.engine.CardParser
+import com.tonbiattack.museautoapprove.engine.Patterns
+import com.tonbiattack.museautoapprove.engine.PendingApproval
+import com.tonbiattack.museautoapprove.notify.PendingNotifier
+import com.tonbiattack.museautoapprove.web.MuseChromeClient
+import com.tonbiattack.museautoapprove.web.MuseUrlPolicy
+import com.tonbiattack.museautoapprove.web.MuseWebViewClient
+import com.tonbiattack.museautoapprove.web.MuseWebViewFactory
+import com.tonbiattack.museautoapprove.web.WebAppBridge
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import java.util.concurrent.Executors
+
+/**
+ * 画面とロジックの橋渡し。WebView の生成、カード評価のスレッド管理、設定の保存、
+ * 通知の更新をまとめて持つ。画面（Compose）はここの Flow とメソッドだけを使う。
+ */
+class MuseController(private val context: Context) {
+
+    private val appContext = context.applicationContext
+
+    val settingsRepo = SettingsRepository(appContext)
+    val historyRepo = HistoryRepository(appContext)
+
+    val settings: StateFlow<AppSettings> = settingsRepo.settings
+    val history: StateFlow<List<ApprovalLog>> = historyRepo.entries
+    val pending = MutableStateFlow<List<PendingApproval>>(emptyList())
+    val loading = MutableStateFlow(true)
+    val progress = MutableStateFlow(0)
+    val pageError = MutableStateFlow(false)
+    val messages = MutableSharedFlow<Int>(extraBufferCapacity = 8)
+
+    /** 言語設定が変わったときに Activity を作り直すためのフック。 */
+    var onLanguageChanged: (() -> Unit)? = null
+
+    /** ファイル選択を開くためのフック。Compose 側で ActivityResultLauncher を登録する。 */
+    var requestFileChooser: (() -> Unit)? = null
+
+    private val engine = ApprovalEngine()
+    private val worker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "muse-approval") }
+    private val json = Json { ignoreUnknownKeys = true }
+    private val notifier = PendingNotifier(appContext)
+
+    @Volatile
+    private var webView: WebView? = null
+
+    @Volatile
+    private var trustedPage = false
+
+    private var script: String? = null
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var foreground = false
+    private var notifiedCount = 0
+
+    init {
+        notifier.ensureChannel()
+    }
+
+    fun createWebView(hostContext: Context): WebView {
+        val view = MuseWebViewFactory.create(hostContext)
+        view.addJavascriptInterface(
+            WebAppBridge(
+                isTrustedPage = { trustedPage },
+                cardsSink = ::onCardsJson,
+                chatsSink = ::onChatsJson,
+                clickResultSink = ::onClickResult,
+            ),
+            BRIDGE_NAME,
+        )
+        view.webViewClient = MuseWebViewClient(
+            onBlockedNavigation = ::openExternally,
+            onTrustedPageStarted = {
+                trustedPage = true
+                onPageStarted()
+            },
+            onTrustedPageFinished = {
+                loading.value = false
+                inject()
+            },
+            onPageError = {
+                pageError.value = true
+                loading.value = false
+            },
+            onRenderProcessGone = {
+                trustedPage = false
+                pageError.value = true
+                loading.value = false
+            },
+        )
+        view.webChromeClient = MuseChromeClient(
+            onProgress = { value ->
+                progress.value = value
+                if (value >= 100) loading.value = false
+            },
+            onFileChooser = { callback ->
+                fileCallback = callback
+                requestFileChooser?.invoke()
+            },
+            onBlockedWindow = { messages.tryEmit(R.string.window_blocked) },
+        )
+        view.setDownloadListener { _, _, _, _, _ -> messages.tryEmit(R.string.download_blocked) }
+        webView = view
+        view.loadUrl(MuseUrlPolicy.HOME_URL)
+        return view
+    }
+
+    // ---------------------------------------------------------------- 画面操作
+
+    fun goBack() {
+        val view = webView ?: return
+        if (view.canGoBack()) view.goBack()
+    }
+
+    fun canGoBack(): Boolean = webView?.canGoBack() == true
+
+    fun goForward() {
+        val view = webView ?: return
+        if (view.canGoForward()) view.goForward()
+    }
+
+    fun reload() {
+        pageError.value = false
+        loading.value = true
+        webView?.reload()
+    }
+
+    fun goHome() {
+        pageError.value = false
+        webView?.loadUrl(MuseUrlPolicy.HOME_URL)
+    }
+
+    fun setForeground(value: Boolean) {
+        if (foreground == value) return
+        foreground = value
+        if (value) {
+            requestScan()
+        }
+        updateNotification()
+    }
+
+    fun onFileChosen(uri: Uri?) {
+        val callback = fileCallback ?: return
+        fileCallback = null
+        callback.onReceiveValue(if (uri == null) null else arrayOf(uri))
+    }
+
+    fun shutdown() {
+        worker.shutdownNow()
+        notifier.cancel()
+        val view = webView
+        webView = null
+        if (view != null) {
+            view.removeJavascriptInterface(BRIDGE_NAME)
+            view.destroy()
+        }
+    }
+
+    // ---------------------------------------------------------------- 設定
+
+    fun update(transform: (AppSettings) -> AppSettings) {
+        val before = settings.value
+        val after = settingsRepo.update(transform)
+        if (!after.enabled || after.emergencyStopped) {
+            engine.clearPending()
+            pending.value = emptyList()
+        }
+        pushConfig()
+        requestScan()
+        updateNotification()
+        if (before.language != after.language) onLanguageChanged?.invoke()
+    }
+
+    fun resetSettings() {
+        val before = settings.value
+        val after = settingsRepo.reset()
+        engine.reset()
+        pending.value = emptyList()
+        pushConfig()
+        requestScan()
+        updateNotification()
+        if (before.language != after.language) onLanguageChanged?.invoke()
+    }
+
+    fun clearHistory() {
+        historyRepo.clear()
+    }
+
+    fun allowOnce(item: PendingApproval) {
+        engine.allowOnce(item.key)
+        requestScan()
+    }
+
+    /** サイトを信頼する。同じホストのルールがあれば有効化して統合する。 */
+    fun trustSite(host: String, includeSubdomains: Boolean, chat: String? = null) {
+        val normalized = Hosts.normalize(host)
+        if (normalized.isEmpty()) return
+        update { current ->
+            val existing = current.trustedSites.firstOrNull { Hosts.bare(it.host) == Hosts.bare(normalized) }
+            if (existing == null) {
+                current.copy(
+                    trustedSites = current.trustedSites + SiteRule(
+                        host = normalized,
+                        includeSubdomains = includeSubdomains,
+                        chats = if (chat.isNullOrBlank()) emptyList() else listOf(chat),
+                    ),
+                )
+            } else {
+                current.copy(
+                    trustedSites = current.trustedSites.map { rule ->
+                        if (rule.id != existing.id) {
+                            rule
+                        } else {
+                            rule.copy(
+                                enabled = true,
+                                includeSubdomains = rule.includeSubdomains || includeSubdomains,
+                                chats = when {
+                                    chat.isNullOrBlank() -> emptyList()
+                                    rule.chats.isEmpty() -> listOf(chat)
+                                    chat in rule.chats -> rule.chats
+                                    else -> rule.chats + chat
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    /** 手動承認待ちの1件を、同じ種類の操作として信頼する。 */
+    fun trustAction(item: PendingApproval) {
+        val isUpload = item.kind == ApprovalKind.UPLOAD
+        val title = if (isUpload) "" else item.action.ifEmpty { item.title }
+        val policy = if (isUpload) CardParser.UPLOAD_POLICY else item.policy
+        val site = item.site
+        if (title.isEmpty() && policy.isEmpty()) return
+        update { current ->
+            val exists = current.trustedActions.any { rule ->
+                rule.site == site &&
+                    ((policy.isNotEmpty() && rule.policy == policy) || (title.isNotEmpty() && rule.title == title))
+            }
+            if (exists) {
+                current
+            } else {
+                current.copy(
+                    trustedActions = current.trustedActions + ActionRule(
+                        title = title,
+                        policy = policy,
+                        site = site,
+                        chats = if (item.chat.isEmpty()) emptyList() else listOf(item.chat),
+                    ),
+                )
+            }
+        }
+    }
+
+    fun trustChat(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        update { current ->
+            if (current.trustedChats.any { it.name == trimmed }) {
+                current
+            } else {
+                current.copy(trustedChats = current.trustedChats + ChatRule(name = trimmed))
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- WebView 連携
+
+    private fun onPageStarted() {
+        trustedPage = true
+        pageError.value = false
+        loading.value = true
+        progress.value = 0
+        engine.reset()
+        pending.value = emptyList()
+        updateNotification()
+    }
+
+    private fun inject() {
+        val view = webView ?: return
+        val existing = script
+        val code = existing ?: loadScript().also { script = it }
+        val configure = configureCall()
+        val scan = scanCall()
+        view.post {
+            view.evaluateJavascript(code, null)
+            view.evaluateJavascript(configure, null)
+            view.evaluateJavascript(scan, null)
+        }
+    }
+
+    private fun loadScript(): String =
+        appContext.assets.open(SCRIPT_ASSET).bufferedReader().use { it.readText() }
+
+    private fun pushConfig() {
+        val view = webView ?: return
+        val call = configureCall()
+        view.post { view.evaluateJavascript(call, null) }
+    }
+
+    private fun requestScan() {
+        val view = webView ?: return
+        val call = scanCall()
+        view.post { view.evaluateJavascript(call, null) }
+    }
+
+    private fun configureCall(): String {
+        val current = settings.value
+        val config = buildJsonObject {
+            put("enabled", current.enabled && !current.emergencyStopped)
+            putJsonObject("patterns") {
+                put("always", Patterns.ALWAYS.pattern)
+                put("once", Patterns.ONCE.pattern)
+                put("deny", Patterns.DENY.pattern)
+                put("context", Patterns.CONTEXT.pattern)
+            }
+        }
+        return "window.__MAA_ANDROID_RUNTIME__ && window.__MAA_ANDROID_RUNTIME__.configure($config)"
+    }
+
+    private fun scanCall(): String =
+        "window.__MAA_ANDROID_RUNTIME__ && window.__MAA_ANDROID_RUNTIME__.scan(true)"
+
+    private fun onCardsJson(payload: String) {
+        val raw = runCatching { json.decodeFromString<List<RawCard>>(payload) }.getOrNull() ?: return
+        val cards = raw.map { it.toCard() }
+        val snapshot = settings.value
+        worker.execute {
+            val outcome = engine.evaluate(cards, snapshot)
+            pending.value = outcome.pending
+            if (outcome.logs.isNotEmpty()) historyRepo.addAll(outcome.logs)
+            dispatch(outcome)
+            updateNotification()
+        }
+    }
+
+    private fun onChatsJson(payload: String) {
+        val names = runCatching { json.decodeFromString<List<String>>(payload) }.getOrNull() ?: return
+        val cleaned = names.map { it.trim().take(120) }.filter { it.isNotEmpty() }.distinct().take(50)
+        if (cleaned.isEmpty()) return
+        val current = settingsRepo.settings.value
+        val merged = (cleaned + current.observedChats).distinct().take(50)
+        if (merged != current.observedChats) {
+            settingsRepo.update { it.copy(observedChats = merged) }
+        }
+    }
+
+    private fun onClickResult(clickId: String, kind: String) {
+        historyRepo.update(clickId) { entry ->
+            when (kind) {
+                "always", "once" -> entry.copy(result = LogResult.ALLOWED, selected = kind)
+                "gone" -> entry.copy(result = LogResult.HANDLED)
+                else -> entry.copy(result = LogResult.FAILED)
+            }
+        }
+    }
+
+    private fun dispatch(outcome: ApprovalEngine.Outcome) {
+        if (outcome.clicks.isEmpty() && outcome.expandToken == null) return
+        val view = webView ?: return
+        val actions = buildJsonArray {
+            outcome.clicks.forEach { command ->
+                addJsonObject {
+                    put("t", command.token)
+                    put("a", "approve")
+                    put("p", command.preferAlways)
+                    put("c", command.clickId)
+                }
+            }
+            outcome.expandToken?.let { token ->
+                addJsonObject {
+                    put("t", token)
+                    put("a", "expand")
+                    put("p", false)
+                    put("c", "")
+                }
+            }
+        }
+        val call = "window.__MAA_ANDROID_RUNTIME__ && window.__MAA_ANDROID_RUNTIME__.applyCommands($actions)"
+        view.post { view.evaluateJavascript(call, null) }
+    }
+
+    private fun updateNotification() {
+        val current = settings.value
+        if (!current.notifyPending || foreground) {
+            if (notifiedCount != 0 || !current.notifyPending) {
+                notifier.cancel()
+                notifiedCount = 0
+            }
+            return
+        }
+        val count = pending.value.size
+        if (count == notifiedCount) return
+        notifiedCount = count
+        notifier.update(count)
+    }
+
+    private fun openExternally(url: String) {
+        if (!MuseUrlPolicy.isExternalHttp(url)) {
+            messages.tryEmit(R.string.blocked_link)
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = runCatching { appContext.startActivity(intent) }.isSuccess
+        messages.tryEmit(if (opened) R.string.external_opened else R.string.blocked_link)
+    }
+
+    private companion object {
+        const val BRIDGE_NAME = "MuseApprove"
+        const val SCRIPT_ASSET = "muse_approval.js"
+    }
+}
+
+@Serializable
+private data class RawCard(
+    val t: Int = 0,
+    val text: String = "",
+    val heading: String = "",
+    val policy: String = "",
+    val site: String = "",
+    val approvalId: String = "",
+    val surface: String = "",
+    val preview: Boolean = false,
+    val hasAlways: Boolean = false,
+    val hasOnce: Boolean = false,
+) {
+    fun toCard(): ApprovalCard = ApprovalCard(
+        token = t,
+        text = text.take(4000),
+        heading = heading.take(200),
+        policy = policy.take(200),
+        site = site.take(200),
+        approvalId = approvalId.take(200),
+        surface = surface.take(40),
+        preview = preview,
+        hasAlways = hasAlways,
+        hasOnce = hasOnce,
+    )
+}

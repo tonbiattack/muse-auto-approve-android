@@ -1,0 +1,166 @@
+package com.tonbiattack.museautoapprove.engine
+
+import com.tonbiattack.museautoapprove.data.AppSettings
+import com.tonbiattack.museautoapprove.data.ApprovalMode
+import com.tonbiattack.museautoapprove.data.LogResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ApprovalEngineTest {
+
+    private val all = AppSettings(enabled = true, mode = ApprovalMode.ALL)
+
+    private fun card(
+        text: String,
+        token: Int = 1,
+        approvalId: String = "",
+        preview: Boolean = false,
+        heading: String = "",
+    ) = ApprovalCard(token = token, text = text, heading = heading, approvalId = approvalId, preview = preview)
+
+    @Test
+    fun approves_an_allowed_card_once() {
+        val outcome = ApprovalEngine().evaluate(listOf(card("Open example.com?")), all, now = 100_000L)
+
+        assertEquals(1, outcome.clicks.size)
+        assertEquals(1, outcome.clicks[0].token)
+        assertTrue(outcome.clicks[0].preferAlways)
+        assertEquals(LogResult.ALLOWED, outcome.logs.single().result)
+        assertEquals("example.com", outcome.logs.single().host)
+    }
+
+    @Test
+    fun disabled_settings_produce_nothing() {
+        val outcome = ApprovalEngine().evaluate(
+            listOf(card("Open example.com?")),
+            all.copy(enabled = false),
+            now = 100_000L,
+        )
+
+        assertTrue(outcome.clicks.isEmpty())
+        assertTrue(outcome.pending.isEmpty())
+        assertTrue(outcome.logs.isEmpty())
+    }
+
+    @Test
+    fun preview_cards_are_expanded_instead_of_clicked() {
+        val outcome = ApprovalEngine().evaluate(
+            listOf(card("Open example.com?", token = 7, preview = true)),
+            all,
+            now = 100_000L,
+        )
+
+        assertEquals(7, outcome.expandToken)
+        assertTrue(outcome.clicks.isEmpty())
+        assertTrue(outcome.pending.isEmpty())
+    }
+
+    @Test
+    fun preview_cards_are_ignored_when_opening_is_disabled() {
+        val outcome = ApprovalEngine().evaluate(
+            listOf(card("Open example.com?", token = 7, preview = true)),
+            all.copy(openBackground = false),
+            now = 100_000L,
+        )
+
+        assertNull(outcome.expandToken)
+        assertTrue(outcome.clicks.isEmpty())
+    }
+
+    @Test
+    fun manual_cards_wait_and_can_be_approved_once_by_the_app() {
+        val engine = ApprovalEngine()
+        val settings = AppSettings(enabled = true)
+        val first = engine.evaluate(listOf(card("Open example.com?")), settings, now = 10_000L)
+
+        assertEquals(1, first.pending.size)
+        assertEquals(PolicyReason.UNTRUSTED, first.pending[0].reason)
+        assertEquals(LogResult.WAITING, first.logs.single().result)
+
+        engine.allowOnce(first.pending[0].key)
+        val second = engine.evaluate(listOf(card("Open example.com?")), settings, now = 10_700L)
+
+        assertEquals(1, second.clicks.size)
+        assertEquals(false, second.clicks[0].preferAlways)
+        assertEquals("once", second.logs.single().selected)
+        assertEquals(LogResult.ALLOWED, second.logs.single().result)
+    }
+
+    @Test
+    fun does_not_click_the_same_card_twice_within_the_retry_window() {
+        val engine = ApprovalEngine()
+        val card = card("Open example.com?", approvalId = "approval-1")
+
+        assertEquals(1, engine.evaluate(listOf(card), all, now = 20_000L).clicks.size)
+
+        val second = engine.evaluate(listOf(card), all, now = 20_500L)
+        assertTrue(second.clicks.isEmpty())
+        assertTrue(second.pending.isEmpty())
+    }
+
+    @Test
+    fun reports_handled_when_a_waiting_card_disappears() {
+        val engine = ApprovalEngine()
+        val settings = AppSettings(enabled = true)
+
+        engine.evaluate(listOf(card("Open example.com?")), settings, now = 10_000L)
+        val outcome = engine.evaluate(emptyList(), settings, now = 11_000L)
+
+        assertTrue(outcome.pending.isEmpty())
+        assertEquals(LogResult.HANDLED, outcome.logs.single().result)
+    }
+
+    @Test
+    fun clicks_only_one_card_per_scan_and_rate_limits_the_rest() {
+        val outcome = ApprovalEngine().evaluate(
+            listOf(card("Open example.com?", token = 1), card("Open github.com?", token = 2)),
+            all,
+            now = 10_000L,
+        )
+
+        assertEquals(1, outcome.clicks.size)
+        assertEquals(1, outcome.clicks[0].token)
+        assertEquals(1, outcome.pending.size)
+        assertEquals(PolicyReason.RATE_LIMITED, outcome.pending[0].reason)
+        assertTrue(outcome.pending[0].key.startsWith("github.com|"))
+    }
+
+    @Test
+    fun gives_up_after_three_clicks_on_the_same_approval() {
+        val engine = ApprovalEngine()
+        val card = card("Open example.com?")
+
+        engine.evaluate(listOf(card), all, now = 10_000L)
+        engine.evaluate(listOf(card), all, now = 16_000L)
+        engine.evaluate(listOf(card), all, now = 22_000L)
+
+        val last = engine.evaluate(listOf(card), all, now = 28_000L)
+        assertTrue(last.clicks.isEmpty())
+        assertEquals(PolicyReason.RETRY_EXHAUSTED, last.pending.single().reason)
+        assertTrue(last.logs.any { it.result == LogResult.BLOCKED })
+    }
+
+    @Test
+    fun disabled_settings_clear_waiting_approvals() {
+        val engine = ApprovalEngine()
+        val settings = AppSettings(enabled = true)
+
+        engine.evaluate(listOf(card("Open example.com?")), settings, now = 10_000L)
+        val outcome = engine.evaluate(listOf(card("Open example.com?")), settings.copy(enabled = false), now = 11_000L)
+
+        assertTrue(outcome.pending.isEmpty())
+    }
+
+    @Test
+    fun identical_approval_ids_are_not_clicked_twice() {
+        val engine = ApprovalEngine()
+
+        assertEquals(1, engine.evaluate(listOf(card("Open example.com?", approvalId = "abc")), all, now = 1_000L).clicks.size)
+
+        val second = engine.evaluate(listOf(card("Open example.com?", token = 2, approvalId = "abc")), all, now = 3_000L)
+        assertTrue(second.clicks.isEmpty())
+        assertTrue(second.pending.isEmpty())
+    }
+}
