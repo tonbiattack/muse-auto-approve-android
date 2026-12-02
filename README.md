@@ -24,7 +24,19 @@ Muse ([muse.ai](https://muse.ai/)) の非公式 Android クライアントです
 
 ## インストール
 
-配布用の署名済み APK はありません。GitHub Actions のビルド成果物（`muse-auto-approve-debug`）か、手元のビルドを使ってください。
+署名済み APK は [Releases](https://github.com/tonbiattack/muse-auto-approve-android/releases) にあります。
+更新を追従するなら [Obtainium](https://github.com/ImranR98/Obtainium) が便利です。
+
+### Obtainium で入れる
+
+1. Obtainium の「アプリを追加」で次の URL を貼ります。
+   `https://github.com/tonbiattack/muse-auto-approve-android`
+2. リポジトリの種類は自動判定（GitHub Releases）のままで構いません。
+3. 最新リリースの `muse-auto-approve-vX.Y.Z.apk` がインストールされます。
+
+`obtainium://add/https://github.com/tonbiattack/muse-auto-approve-android` のディープリンクでも登録できます。
+
+### 手元でビルドする
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -32,6 +44,18 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 必要なもの: JDK 21、Android SDK（compileSdk 36、build-tools 36.1.0）。
+
+署名済みの release APK をローカルで作る場合は、次の環境変数を設定して `:app:assembleRelease` を実行します。
+
+| 変数 | 内容 |
+| --- | --- |
+| `RELEASE_KEYSTORE_FILE` | キーストアのパス |
+| `RELEASE_KEYSTORE_PASSWORD` | キーストアのパスワード |
+| `RELEASE_KEY_ALIAS` | 鍵のエイリアス |
+| `RELEASE_KEY_PASSWORD` | 鍵のパスワード |
+
+`v*` タグを push すると `.github/workflows/release.yml` が署名済み APK を作成し、GitHub Release に添付します。
+
 
 ## 使い方
 
