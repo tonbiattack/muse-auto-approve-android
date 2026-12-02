@@ -376,6 +376,7 @@
     RT.lastHeartbeat = now;
     try { window.MuseApprove.onCards(payload); } catch (e) { /* bridge is optional */ }
     reportChats();
+    reportTasks(force);
   }
 
   /* ------------------------------ clicking ------------------------------ */
@@ -482,6 +483,112 @@
   function notifyResult(clickId, kind) {
     if (!clickId) return;
     try { window.MuseApprove.onClickResult(String(clickId), String(kind || 'failed')); } catch (e) { /* bridge is optional */ }
+  }
+
+  /* ------------------------------ task status ------------------------------ */
+
+  // タスクの完了/失敗は DOM ではなく react-query のキャッシュから拾う。
+  // Muse 側の内部表現に依存するため、見つからないときは何も送らない（誤検知より無通知を選ぶ）。
+  var TASK_DONE = ['completed', 'complete', 'done', 'succeeded', 'success', 'finished'];
+  var TASK_FAILED = ['failed', 'error', 'errored', 'failure', 'cancelled', 'canceled'];
+  var TASK_SCAN_MS = 5000;
+  var TASK_MAX_NODES = 400;
+  var TASK_STATES = Object.create(null); // id -> 最後に見た終端状態
+  var lastTaskScan = 0;
+
+  function statusOf(value) {
+    if (!value || typeof value !== 'object') return null;
+    var status = value.status || value.state || value.phase;
+    if (typeof status !== 'string') return null;
+    var s = status.toLowerCase();
+    if (TASK_DONE.indexOf(s) !== -1) return 'completed';
+    if (TASK_FAILED.indexOf(s) !== -1) return 'failed';
+    return null;
+  }
+
+  function taskKey(obj) {
+    var id = obj.chatId || obj.threadId || obj.taskId || obj.id;
+    return id === undefined || id === null ? '' : String(id);
+  }
+
+  function chatNameOf(obj) {
+    var name = obj.chatName || (obj.chat && obj.chat.name) || obj.title || obj.name;
+    return typeof name === 'string' ? name.trim().slice(0, 80) : '';
+  }
+
+  function findQueryClient() {
+    if (RT.queryClient) return RT.queryClient;
+    var nodes = document.querySelectorAll('body *');
+    for (var i = 0; i < nodes.length && i < 400; i++) {
+      var el = nodes[i];
+      for (var key in el) {
+        if (key.indexOf('__reactFiber$') !== 0) continue;
+        var fiber = el[key];
+        for (var d = 0; fiber && d < 20; d++) {
+          var props = fiber.memoizedProps;
+          var client = props && props.client;
+          if (client && typeof client.getQueryCache === 'function') {
+            RT.queryClient = client;
+            return client;
+          }
+          fiber = fiber.return;
+        }
+      }
+    }
+    return null;
+  }
+
+  // 直近のキャッシュを浅く走査し、非終端→終端の遷移だけを返す。初回観測は記録のみ。
+  function collectTaskTransitions(now) {
+    var client = findQueryClient();
+    if (!client) return [];
+    var cache = client.getQueryCache();
+    var queries = cache && typeof cache.getAll === 'function' ? cache.getAll() : [];
+    var events = [];
+    var seen = 0;
+    for (var i = 0; i < queries.length && seen < TASK_MAX_NODES; i++) {
+      var stack = [queries[i] && queries[i].state && queries[i].state.data];
+      var visits = 0;
+      while (stack.length && seen < TASK_MAX_NODES && visits < 400) {
+        var node = stack.shift();
+        visits++;
+        if (!node || typeof node !== 'object') continue;
+        seen++;
+        var status = statusOf(node);
+        if (status) {
+          var key = taskKey(node);
+          if (key) {
+            var prev = TASK_STATES[key];
+            TASK_STATES[key] = status;
+            if (prev && prev !== status) {
+              events.push({ id: key, chat: chatNameOf(node), status: status, at: now });
+            }
+          }
+        }
+        if (Array.isArray(node)) {
+          for (var j = 0; j < node.length && j < 50; j++) stack.push(node[j]);
+        } else {
+          var keys = Object.keys(node);
+          for (var k = 0; k < keys.length && k < 30; k++) {
+            var v = node[keys[k]];
+            if (v && typeof v === 'object') stack.push(v);
+          }
+        }
+      }
+    }
+    return events;
+  }
+
+  function reportTasks(force) {
+    if (!RT.alive || !window.MuseApprove || !window.MuseApprove.onTasks) return;
+    var now = Date.now();
+    if (!force && now - lastTaskScan < TASK_SCAN_MS) return;
+    // 画面が隠れている間は走査しない。復帰時に再同期して、その間の遷移を拾う。
+    if (document.visibilityState === 'hidden') return;
+    lastTaskScan = now;
+    var events = collectTaskTransitions(now);
+    if (!events.length) return;
+    try { window.MuseApprove.onTasks(JSON.stringify(events)); } catch (e) { /* bridge is optional */ }
   }
 
   /* ------------------------------ lifecycle ------------------------------ */

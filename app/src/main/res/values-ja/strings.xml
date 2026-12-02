@@ -12,6 +12,8 @@
     <string name="banner_off_action">有効にする</string>
     <string name="banner_emergency_body">緊急停止中です。自動承認は行われません。</string>
     <string name="banner_emergency_action">再開する</string>
+    <string name="banner_monitoring_paused_body">画面消灯・バックグラウンドの間は監視が止まっていました。戻ったときに再確認しています。</string>
+    <string name="banner_monitoring_paused_action">了解</string>
     <string name="page_error">ページを読み込めませんでした。</string>
 
     <!-- Common actions -->
@@ -88,6 +90,10 @@
     <string name="settings_open_background_desc">折りたたまれた承認を1件ずつ展開して内容を読み取ります。</string>
     <string name="settings_notify">手動承認待ちを通知</string>
     <string name="settings_notify_desc">承認待ちがある間、通知を表示します。</string>
+    <string name="settings_notify_completed">タスク完了を通知</string>
+    <string name="settings_notify_completed_desc">Muse のページ状態から検出します。すべてのタスクで通知されるとは限りません。</string>
+    <string name="settings_notify_failed">タスク失敗を通知</string>
+    <string name="settings_notify_failed_desc">完了と同じ検出方法を使います。</string>
     <string name="settings_sites_title">信頼するサイト</string>
     <string name="settings_sites_empty">信頼するサイトはありません。</string>
     <string name="settings_site_add">サイトを追加</string>
@@ -155,4 +161,10 @@
     <string name="notification_channel_description">Muse が手動承認を待っている間に通知します</string>
     <string name="notification_title">承認待ちが %1$d 件あります</string>
     <string name="notification_body">アプリを開いて確認してください</string>
+    <string name="notification_task_channel_name">タスクの状態</string>
+    <string name="notification_task_channel_description">Muse のタスクが完了・失敗したときに通知します</string>
+    <string name="notification_task_completed_title">タスクが完了しました</string>
+    <string name="notification_task_failed_title">タスクが失敗しました</string>
+    <string name="notification_task_body">チャット: %1$s</string>
+    <string name="notification_task_unknown_chat">Muse</string>
 </resources>

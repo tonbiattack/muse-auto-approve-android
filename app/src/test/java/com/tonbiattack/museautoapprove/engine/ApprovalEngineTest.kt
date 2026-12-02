@@ -179,4 +179,33 @@ class ApprovalEngineTest {
         assertTrue(second.clicks.isEmpty())
         assertTrue(second.pending.isEmpty())
     }
+
+    @Test
+    fun approvals_restored_after_a_restart_are_not_clicked_again() {
+        val engine = ApprovalEngine(initialHandled = mapOf("abc" to 1_000L, "example.com|" to 1_000L))
+
+        val outcome = engine.evaluate(
+            listOf(card("Open example.com?", approvalId = "abc")),
+            all,
+            now = 10_000L,
+        )
+
+        assertTrue(outcome.clicks.isEmpty())
+        assertTrue(outcome.pending.isEmpty())
+    }
+
+    @Test
+    fun reset_keeps_the_handled_memory_within_the_retry_window() {
+        val engine = ApprovalEngine()
+        engine.evaluate(listOf(card("Open example.com?", approvalId = "abc")), all, now = 1_000L)
+        engine.reset()
+
+        val outcome = engine.evaluate(
+            listOf(card("Open example.com?", approvalId = "abc")),
+            all,
+            now = 4_000L,
+        )
+
+        assertTrue(outcome.clicks.isEmpty())
+    }
 }

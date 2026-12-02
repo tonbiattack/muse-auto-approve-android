@@ -12,6 +12,7 @@ import com.tonbiattack.museautoapprove.data.AppSettings
 import com.tonbiattack.museautoapprove.data.ApprovalKind
 import com.tonbiattack.museautoapprove.data.ApprovalLog
 import com.tonbiattack.museautoapprove.data.ChatRule
+import com.tonbiattack.museautoapprove.data.HandledStore
 import com.tonbiattack.museautoapprove.data.HistoryRepository
 import com.tonbiattack.museautoapprove.data.LogResult
 import com.tonbiattack.museautoapprove.data.SettingsRepository
@@ -21,6 +22,7 @@ import com.tonbiattack.museautoapprove.engine.ApprovalEngine
 import com.tonbiattack.museautoapprove.engine.CardParser
 import com.tonbiattack.museautoapprove.engine.Patterns
 import com.tonbiattack.museautoapprove.engine.PendingApproval
+import com.tonbiattack.museautoapprove.monitor.MonitoringState
 import com.tonbiattack.museautoapprove.notify.PendingNotifier
 import com.tonbiattack.museautoapprove.web.MuseChromeClient
 import com.tonbiattack.museautoapprove.web.MuseUrlPolicy
@@ -59,16 +61,32 @@ class MuseController(private val context: Context) {
     val pageError = MutableStateFlow(false)
     val messages = MutableSharedFlow<Int>(extraBufferCapacity = 8)
 
+    /** いま WebView が動いているか。画面消灯・バックグラウンドでは止まる。 */
+    val monitoring = MutableStateFlow(MonitoringState.BACKGROUND)
+
+    /**
+     * 監視が中断されたまま復帰したか。復帰後の最初の走査が届くと false に戻る。
+     * 「止まっていた」ことを黙って隠さないための表示用。
+     */
+    val monitoringInterrupted = MutableStateFlow(false)
+
     /** 言語設定が変わったときに Activity を作り直すためのフック。 */
     var onLanguageChanged: (() -> Unit)? = null
 
     /** ファイル選択を開くためのフック。Compose 側で ActivityResultLauncher を登録する。 */
     var requestFileChooser: (() -> Unit)? = null
 
-    private val engine = ApprovalEngine()
+    private val handledStore = HandledStore(appContext)
+    private val engine = ApprovalEngine(
+        initialHandled = handledStore.load(System.currentTimeMillis()),
+        onHandledChanged = handledStore::save,
+    )
     private val worker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "muse-approval") }
     private val json = Json { ignoreUnknownKeys = true }
     private val notifier = PendingNotifier(appContext)
+
+    /** 同じタスクの同じ結果を短時間に何度も通知しないための記録。 */
+    private val notifiedTasks = HashMap<String, Long>()
 
     @Volatile
     private var webView: WebView? = null
@@ -79,6 +97,8 @@ class MuseController(private val context: Context) {
     private var script: String? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var foreground = false
+    private var screenOn = true
+    private var interruptedAt = 0L
     private var notifiedCount = 0
 
     init {
@@ -93,6 +113,7 @@ class MuseController(private val context: Context) {
                 cardsSink = ::onCardsJson,
                 chatsSink = ::onChatsJson,
                 clickResultSink = ::onClickResult,
+                tasksSink = ::onTasksJson,
             ),
             BRIDGE_NAME,
         )
@@ -161,10 +182,53 @@ class MuseController(private val context: Context) {
     fun setForeground(value: Boolean) {
         if (foreground == value) return
         foreground = value
-        if (value) {
-            requestScan()
-        }
+        if (value) resumeMonitoring() else pauseMonitoring()
+        refreshMonitoring()
         updateNotification()
+    }
+
+    /** 画面の点灯・消灯。消灯中は WebView の走査が止まるので、状態表示に反映する。 */
+    fun setScreenOn(value: Boolean) {
+        if (screenOn == value) return
+        screenOn = value
+        if (value) {
+            if (foreground) resumeMonitoring()
+        } else {
+            pauseMonitoring()
+        }
+        refreshMonitoring()
+        updateNotification()
+    }
+
+    private fun pauseMonitoring() {
+        if (!monitoring.value.isMonitoring) return
+        if (interruptedAt == 0L) interruptedAt = System.currentTimeMillis()
+    }
+
+    /** 「中断していました」バナーを閉じる。 */
+    fun dismissMonitoringInterrupted() {
+        monitoringInterrupted.value = false
+    }
+
+    /** 戻ってきたら走査をやり直し、止まっていた間の承認状態を取り直す。 */
+    private fun resumeMonitoring() {
+        val since = interruptedAt
+        interruptedAt = 0L
+        // 一瞬のアプリ切替でバナーを出さない。数秒以上止まっていたときだけ知らせる。
+        if (since > 0L && System.currentTimeMillis() - since >= MIN_INTERRUPT_MS) {
+            monitoringInterrupted.value = true
+        }
+        if (webView == null) return
+        pageError.value = false
+        requestScan()
+    }
+
+    private fun refreshMonitoring() {
+        monitoring.value = MonitoringState.of(
+            foreground = foreground,
+            screenOn = screenOn,
+            emergencyStopped = settings.value.emergencyStopped,
+        )
     }
 
     fun onFileChosen(uri: Uri?) {
@@ -195,6 +259,7 @@ class MuseController(private val context: Context) {
         }
         pushConfig()
         requestScan()
+        refreshMonitoring()
         updateNotification()
         if (before.language != after.language) onLanguageChanged?.invoke()
     }
@@ -203,9 +268,11 @@ class MuseController(private val context: Context) {
         val before = settings.value
         val after = settingsRepo.reset()
         engine.reset()
+        engine.clearHandled()
         pending.value = emptyList()
         pushConfig()
         requestScan()
+        refreshMonitoring()
         updateNotification()
         if (before.language != after.language) onLanguageChanged?.invoke()
     }
@@ -384,6 +451,31 @@ class MuseController(private val context: Context) {
         }
     }
 
+    /**
+     * タスクの完了・失敗の通知。検出はページ側の react-query キャッシュに依存するため、
+     * 見つからないときは何も届かない（誤検知しないことを優先）。
+     */
+    private fun onTasksJson(payload: String) {
+        val events = runCatching { json.decodeFromString<List<TaskEvent>>(payload) }.getOrNull() ?: return
+        val snapshot = settings.value
+        val now = System.currentTimeMillis()
+        events.forEach { event ->
+            val completed = event.status == "completed"
+            val enabled = if (completed) snapshot.notifyCompleted else snapshot.notifyFailed
+            if (!enabled) return@forEach
+            val key = "${event.id}|${event.status}"
+            val last = notifiedTasks[key] ?: 0L
+            if (now - last < TASK_NOTIFY_DEDUPE_MS) return@forEach
+            notifiedTasks[key] = now
+            Log.d(TAG, "task ${event.status} chat=${event.chat}")
+            notifier.notifyTask(event.chat, completed, key)
+        }
+        if (notifiedTasks.size > 50) {
+            val cutoff = now - TASK_NOTIFY_DEDUPE_MS
+            notifiedTasks.entries.removeAll { it.value < cutoff }
+        }
+    }
+
     private fun onClickResult(clickId: String, kind: String) {
         historyRepo.update(clickId) { entry ->
             when (kind) {
@@ -449,8 +541,22 @@ class MuseController(private val context: Context) {
         const val TAG = "MAA"
         const val BRIDGE_NAME = "MuseApprove"
         const val SCRIPT_ASSET = "muse_approval.js"
+
+        /** 同じタスクの同じ結果をこの時間内に二度通知しない。 */
+        const val TASK_NOTIFY_DEDUPE_MS = 30 * 60_000L
+
+        /** これ未満の中断はバナーで知らせない（一瞬のアプリ切替で騒がない）。 */
+        const val MIN_INTERRUPT_MS = 3_000L
     }
 }
+
+@Serializable
+private data class TaskEvent(
+    val id: String = "",
+    val chat: String = "",
+    val status: String = "",
+    val at: Long = 0,
+)
 
 @Serializable
 private data class RawCard(

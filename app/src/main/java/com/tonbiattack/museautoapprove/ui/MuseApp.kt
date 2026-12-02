@@ -61,6 +61,8 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
     val history by controller.history.collectAsStateWithLifecycle()
     val loading by controller.loading.collectAsStateWithLifecycle()
     val pageError by controller.pageError.collectAsStateWithLifecycle()
+    val monitoring by controller.monitoring.collectAsStateWithLifecycle()
+    val monitoringInterrupted by controller.monitoringInterrupted.collectAsStateWithLifecycle()
 
     var screen by rememberSaveable { mutableStateOf(Screen.BROWSER) }
     var showPending by rememberSaveable { mutableStateOf(false) }
@@ -183,10 +185,13 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
                 settings = settings,
                 loading = loading,
                 pageError = pageError,
+                monitoring = monitoring,
+                monitoringInterrupted = monitoringInterrupted,
                 onEnable = {
                     if (settings.riskAccepted) enableAutoApprove() else showEnableDialog = true
                 },
                 onResume = { showEmergencyResumeDialog = true },
+                onDismissInterrupted = controller::dismissMonitoringInterrupted,
                 modifier = Modifier.fillMaxSize(),
             )
             when (screen) {

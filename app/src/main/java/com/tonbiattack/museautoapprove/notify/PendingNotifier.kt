@@ -16,20 +16,32 @@ import com.tonbiattack.museautoapprove.MainActivity
 import com.tonbiattack.museautoapprove.R
 
 /**
- * 手動承認待ちの件数を知らせる通知。タップでアプリを開くだけで、通知から承認はしない。
+ * ローカル通知。手動承認待ちの件数と、タスクの完了・失敗を知らせる。
+ * どれもタップでアプリを開くだけで、通知から承認はしない。
  */
 class PendingNotifier(private val context: Context) {
 
     fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            context.getString(R.string.notification_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-            description = context.getString(R.string.notification_channel_description)
-        }
-        NotificationManagerCompat.from(context).createNotificationChannel(channel)
+        val manager = NotificationManagerCompat.from(context)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.notification_channel_description)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                TASK_CHANNEL_ID,
+                context.getString(R.string.notification_task_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.notification_task_channel_description)
+            },
+        )
     }
 
     // canNotify() で通知の有効性と POST_NOTIFICATIONS を確認済み。Lint はヘルパー越しの判定を追えない。
@@ -40,19 +52,11 @@ class PendingNotifier(private val context: Context) {
             return
         }
         if (!canNotify()) return
-        val intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_approve)
             .setContentTitle(context.getString(R.string.notification_title, count))
             .setContentText(context.getString(R.string.notification_body))
-            .setContentIntent(pendingIntent)
+            .setContentIntent(openAppIntent(PENDING_REQUEST))
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -61,9 +65,49 @@ class PendingNotifier(private val context: Context) {
         runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
     }
 
+    /**
+     * タスクの完了・失敗を知らせる。[chat] は表示用の名前で、空なら Muse と表示する。
+     * 同じチャットの同じ状態は [tag] で置き換えるので、連続で鳴り続けることはない。
+     */
+    @SuppressLint("MissingPermission")
+    fun notifyTask(chat: String, completed: Boolean, tag: String) {
+        if (!canNotify()) return
+        val name = chat.trim().ifEmpty { context.getString(R.string.notification_task_unknown_chat) }
+        val title = if (completed) {
+            context.getString(R.string.notification_task_completed_title)
+        } else {
+            context.getString(R.string.notification_task_failed_title)
+        }
+        val text = context.getString(R.string.notification_task_body, name)
+        val notification = NotificationCompat.Builder(context, TASK_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_approve)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openAppIntent(TASK_REQUEST))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(context).notify(tag, TASK_NOTIFICATION_ID, notification)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun cancel() {
         runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
+    }
+
+    private fun openAppIntent(requestCode: Int): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun canNotify(): Boolean {
@@ -78,6 +122,10 @@ class PendingNotifier(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "pending_approvals"
+        const val TASK_CHANNEL_ID = "task_status"
         const val NOTIFICATION_ID = 1001
+        const val TASK_NOTIFICATION_ID = 2001
+        private const val PENDING_REQUEST = 0
+        private const val TASK_REQUEST = 1
     }
 }
