@@ -365,7 +365,9 @@
 
   function report(force) {
     if (!RT.alive || !window.MuseApprove) return;
-    var cards = RT.config && RT.config.enabled ? collect() : [];
+    // 自動承認がオフでもカードは必ず集めて送る。押すかどうかは Kotlin 側が決めるので、
+    // ここで止めると「オフの間に何が承認待ちだったか」が履歴に残らなくなる。
+    var cards = collect();
     cleanupTokens();
     var payload = JSON.stringify(cards);
     var now = Date.now();
@@ -453,7 +455,9 @@
       return;
     }
     if (!Array.isArray(actions)) return;
-    if (!RT.config || !RT.config.enabled) return;
+    // 押してよいかの判断は Kotlin 側が済ませている。ここで enabled を見ると、
+    // 自動承認オフのときに「今回だけ許可」も実行できなくなる。
+    if (!RT.alive) return;
     actions.forEach(function (action) {
       var entry = RT.tokens.get(action.t);
       if (!entry || !entry.node || !entry.node.isConnected) {
@@ -512,10 +516,10 @@
 
   RT.configure = configure;
   RT.applyCommands = applyCommands;
-  RT.scan = function () {
+  RT.scan = function (force) {
     if (!RT.alive) return;
     bridgeTick();
-    report(false);
+    report(!!force);
   };
 
   RT.observer = new MutationObserver(function () { schedule(SCAN_DEBOUNCE_MS); });

@@ -19,8 +19,10 @@ object ApprovalPolicy {
 
     fun decide(card: ParsedCard, settings: AppSettings, allowOnce: Boolean): PolicyDecision {
         if (settings.emergencyStopped) return PolicyDecision.Manual(PolicyReason.EMERGENCY)
-        if (!settings.enabled) return PolicyDecision.Manual(PolicyReason.DISABLED)
+        // 「今回だけ許可」はユーザーがその場で押した明示の意思表示なので、
+        // 自動承認がオフでも購入・破壊的操作でも実行する。
         if (allowOnce) return PolicyDecision.Auto(PolicyReason.ALLOWED_ONCE)
+        if (!settings.enabled) return PolicyDecision.Manual(PolicyReason.DISABLED)
 
         val headline = card.title.ifEmpty { card.action }
         if (card.host.isEmpty() && Patterns.PURCHASE.containsMatchIn(headline)) {

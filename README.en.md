@@ -23,7 +23,18 @@ It is the Android port of the Chrome extension [muse-auto-approve](https://githu
 
 ## Install
 
-There is no signed release APK yet. Use the GitHub Actions artifact (`muse-auto-approve-debug`) or build it yourself:
+Signed APKs are published on [Releases](https://github.com/tonbiattack/muse-auto-approve-android/releases).
+[Obtainium](https://github.com/ImranR98/Obtainium) can follow the updates for you.
+
+### Install with Obtainium
+
+1. In Obtainium choose "Add app" and paste `https://github.com/tonbiattack/muse-auto-approve-android`.
+2. Leave the source type on the automatic (GitHub Releases) choice.
+3. The latest `muse-auto-approve-vX.Y.Z.apk` will be installed.
+
+The deep link `obtainium://add/https://github.com/tonbiattack/muse-auto-approve-android` also works.
+
+### Build it yourself
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -31,6 +42,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Requires JDK 21 and the Android SDK (compileSdk 36, build-tools 36.1.0).
+
+To build a signed release locally, set `RELEASE_KEYSTORE_FILE`, `RELEASE_KEYSTORE_PASSWORD`,
+`RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`, then run `:app:assembleRelease`.
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which attaches the signed APK to a GitHub Release.
+
 
 ## Usage
 

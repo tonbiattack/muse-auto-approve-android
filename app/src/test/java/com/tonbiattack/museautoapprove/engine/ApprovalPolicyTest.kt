@@ -62,14 +62,18 @@ class ApprovalPolicyTest {
     }
 
     @Test
-    fun allow_once_is_honoured_only_when_enabled() {
+    fun allow_once_is_honoured_even_when_disabled() {
         assertEquals(
             PolicyDecision.Auto(PolicyReason.ALLOWED_ONCE),
             ApprovalPolicy.decide(navigation, settings(), allowOnce = true),
         )
         assertEquals(
-            PolicyDecision.Manual(PolicyReason.DISABLED),
+            PolicyDecision.Auto(PolicyReason.ALLOWED_ONCE),
             ApprovalPolicy.decide(navigation, settings(enabled = false), allowOnce = true),
+        )
+        assertEquals(
+            PolicyDecision.Manual(PolicyReason.DISABLED),
+            ApprovalPolicy.decide(navigation, settings(enabled = false), allowOnce = false),
         )
     }
 
@@ -180,6 +184,24 @@ class ApprovalPolicyTest {
         val trusted = settings(actions = listOf(ActionRule(title = "Run tests")))
 
         assertEquals(PolicyDecision.Auto(PolicyReason.TRUSTED_ACTION), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun allow_once_overrides_the_disabled_switch() {
+        val nav = ParsedCard(
+            host = "example.com",
+            chat = "",
+            title = "Open example.com",
+            action = "",
+            policy = "",
+            site = "",
+            kind = ApprovalKind.NAVIGATION,
+        )
+
+        assertEquals(
+            PolicyDecision.Auto(PolicyReason.ALLOWED_ONCE),
+            ApprovalPolicy.decide(nav, settings().copy(enabled = false), true),
+        )
     }
 
     @Test
