@@ -132,7 +132,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 次の順に確認してください。(1) 右上のステータスが「自動」になっているか（「手動」なら設定でオン）。(2) モードが「信頼したものだけ」なら、そのサイト・操作・チャットを信頼しているか。(3) 購入・決済、削除などの破壊的な操作、未知のカードは仕様上つねに手動です。(4) 短時間に何度も承認すると、暴走防止のため一時的に手動へ切り替わります（1 分あたり 12 枚、同じ承認は 3 回まで）。
 
 **Q. Muse の画面が白いままです。**
-端末の WebView の組み合わせによって、Muse の画面が高さ 0 として描画され、白紙になることがあります（OPPO CPH2699 / Android 16 / WebView 158 で確認）。同じ URL を Chrome で開くと表示できる場合はこの問題です。原因を調査中です（[Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)）。承認カードの検出自体は動くため、白紙でも手動承認は可能です。
+端末の WebView の組み合わせによって、Muse の画面が高さ 0 として描画され、白紙になることがあります（OPPO CPH2699 / Android 16 / WebView 158 で確認）。同じ URL を Chrome で開くと表示できる場合はこの問題です。v0.1.2 以降のアプリは、起動時にビューポートの高さを実測し、`h-dvh` などのレイアウトを補正します（[Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)）。補正後も白紙になる場合は、Issue #8 に端末名・Android のバージョン・WebView のバージョンを添えて報告してください。承認カードの検出自体は動くため、白紙でも手動承認は可能です。
 
 **Q. 承認カードが出ているのに検出されません。**
 Muse の画面構造が変わった可能性があります。まず再読み込みを試し、直らなければ [Issues](https://github.com/tonbiattack/muse-auto-approve-android/issues) に Muse の画面のスクリーンショット（個人情報を除く）を添えて報告してください。
@@ -168,7 +168,7 @@ Muse を表示している間だけ DOM を走査します。画面消灯・バ�
 ## 既知の制約
 
 - **検証はエミュレータと OPPO 実機（Android 16）の範囲です。** 起動、muse.ai の表示、承認カードの検出から手動承認・自動承認・信頼設定・履歴・日本語 UI・消灯からの復帰までを確認しました。ただし承認カードは Muse の DOM を模した試験用のカードで、**実際の Muse の承認フローでの検証は未実施**です。Muse の画面構造や承認カードの DOM が変わると、自動承認は動かなくなる可能性があります（その場合も手動承認は可能です）。
-- **一部の端末で Muse の画面が白紙になることがあります。** WebView の CSS ビューポートの高さが 0 として扱われ、Muse のレイアウト（`h-dvh` など）がつぶれるためです。Chrome では正常に表示されます。調査中です（[Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)）。
+- **一部の端末で Muse の画面が白紙になることがあります。** WebView が CSS ビューポートの高さを 0 として報告し、Muse のレイアウト（`h-dvh` など）がつぶれるためです（Chrome では正常に表示されます）。v0.1.2 以降は、アプリがこの状態を検出して高さを補正します（[Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)）。補正できない端末では白紙のままになることがあります。
 - **画面消灯・バックグラウンドでは止まります。** 詳しくは「バックグラウンド・画面消灯・通知」を参照してください。
 - ダウンロード、ポップアップ、`target="_blank"` のリンクはアプリ内で開けません。
 - WebView の Cookie を消すと再ログインが必要です。アプリをアンインストールすると設定と履歴も消えます。

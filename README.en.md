@@ -131,7 +131,7 @@ The app never clicks the same approval twice within 5 seconds, clicks at most on
 Check, in order: (1) the status chip reads "Auto" (if it reads "Manual", enable it in Settings); (2) with "only trusted", whether you have trusted that site, action or chat; (3) purchases, destructive actions and unknown cards are always manual by design; (4) approving many cards in a short time temporarily falls back to manual as a runaway guard (12 per minute, 3 clicks per approval).
 
 **The Muse page is blank.**
-On some device/WebView combinations, Muse's layout collapses to zero height and the page renders blank (seen on OPPO CPH2699 / Android 16 / WebView 158). If the same URL opens fine in Chrome, this is the cause. It is under investigation ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). Card detection still works, so manual approval is possible even on a blank page.
+On some device/WebView combinations, Muse's layout collapses to zero height and the page renders blank (seen on OPPO CPH2699 / Android 16 / WebView 158). If the same URL opens fine in Chrome, this is the cause. From v0.1.2, the app measures the viewport height and corrects `h-dvh`-style layouts ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). If the page is still blank, report the device, Android version and WebView version on Issue #8. Card detection still works, so manual approval is possible even on a blank page.
 
 **An approval card is showing but is not detected.**
 Muse's page structure may have changed. Try reloading; if that does not help, open an [issue](https://github.com/tonbiattack/muse-auto-approve-android/issues) with a screenshot of the Muse screen (with personal information removed).
@@ -167,7 +167,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 ## Known limitations
 
 - **Verification covers an emulator and an OPPO device (Android 16).** Launching, showing muse.ai, detecting an approval card, manual/auto approval, trust settings, history, Japanese UI, and recovery after screen-off were checked. The approval cards used were **test cards that mimic Muse's DOM**; the real Muse approval flow has **not** been verified. Changes to Muse's page structure or card DOM can break auto-approval (manual approval keeps working).
-- **On some devices the Muse screen is blank.** The WebView reports the CSS viewport height as 0, collapsing Muse's `h-dvh` layout. Chrome renders it correctly. Under investigation ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)).
+- **On some devices the Muse screen is blank.** The WebView reports the CSS viewport height as 0, collapsing Muse's `h-dvh` layout (Chrome renders it correctly). From v0.1.2 the app detects this and supplies the measured height ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). Devices where the correction does not apply may still show a blank page.
 - **It stops while the screen is off or the app is backgrounded.** See above.
 - Downloads, pop-ups and `target="_blank"` links do not open in the app.
 - Clearing the WebView's cookies requires signing in again. Uninstalling the app also clears settings and history.
