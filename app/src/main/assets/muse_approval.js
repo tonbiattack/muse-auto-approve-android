@@ -629,6 +629,49 @@
     report(!!force);
   };
 
+  /*
+   * Issue #8: 一部の端末の WebView では CSS のビューポート高さが 0 として扱われ、
+   * vh / dvh を使う Muse のレイアウト（h-dvh など）が潰れて画面が白紙になる。
+   * その状態のときだけ、実測した高さで h-dvh 系のクラスを上書きする。
+   */
+  function viewportHeightBroken() {
+    var probe = document.createElement('div');
+    probe.style.cssText =
+      'position:absolute;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none';
+    (document.body || document.documentElement).appendChild(probe);
+    var height = probe.getBoundingClientRect().height;
+    if (probe.parentNode) probe.parentNode.removeChild(probe);
+    return height === 0 && window.innerHeight > 0;
+  }
+
+  function applyViewportHeight() {
+    var height = window.innerHeight;
+    if (height > 0) document.documentElement.style.setProperty('--maa-vh', height + 'px');
+  }
+
+  function installViewportFix() {
+    try {
+      if (!viewportHeightBroken()) return;
+    } catch (e) {
+      return;
+    }
+    if (!document.getElementById('maa-vh-fix')) {
+      var style = document.createElement('style');
+      style.id = 'maa-vh-fix';
+      style.textContent =
+        '.h-dvh{height:var(--maa-vh)!important}' +
+        '.min-h-dvh{min-height:var(--maa-vh)!important}' +
+        '.h-screen{height:var(--maa-vh)!important}' +
+        '.min-h-screen{min-height:var(--maa-vh)!important}';
+      (document.head || document.documentElement).appendChild(style);
+    }
+    applyViewportHeight();
+    window.addEventListener('resize', applyViewportHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', applyViewportHeight);
+    }
+  }
+
   RT.observer = new MutationObserver(function () { schedule(SCAN_DEBOUNCE_MS); });
   try {
     RT.observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -638,5 +681,6 @@
   RT.timer = setInterval(function () { RT.scan(); }, SCAN_INTERVAL_MS);
 
   bridgeTick();
+  installViewportFix();
   report(true);
 })();
