@@ -118,6 +118,9 @@
     <string name="settings_about_disclaimer">Unofficial client. Not affiliated with Muse. Use at your own risk.</string>
     <string name="settings_about_repo">GitHub repository</string>
     <string name="settings_about_license">MIT License</string>
+    <string name="settings_about_readme_ja">README (Japanese)</string>
+    <string name="settings_about_readme_en">README (English)</string>
+    <string name="settings_about_faq">FAQ</string>
     <string name="settings_reset_dialog_title">Reset settings?</string>
     <string name="settings_reset_dialog_body">Trusted sites, chats, actions and preferences are deleted.</string>
     <string name="settings_rule_delete_title">Delete this rule?</string>
