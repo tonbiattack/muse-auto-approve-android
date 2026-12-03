@@ -302,13 +302,29 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                     )
                     val uriHandler = LocalUriHandler.current
-                    Text(
-                        text = stringResource(R.string.settings_about_repo),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                        modifier = Modifier.clickable {
+                    LinkRow(
+                        label = stringResource(R.string.settings_about_repo),
+                        onClick = {
                             runCatching { uriHandler.openUri("https://github.com/tonbiattack/muse-auto-approve-android") }
+                        },
+                    )
+                    LinkRow(
+                        label = stringResource(R.string.settings_about_readme_ja),
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://github.com/tonbiattack/muse-auto-approve-android/blob/main/README.md") }
+                        },
+                    )
+                    LinkRow(
+                        label = stringResource(R.string.settings_about_readme_en),
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://github.com/tonbiattack/muse-auto-approve-android/blob/main/README.en.md") }
+                        },
+                    )
+                    LinkRow(
+                        label = stringResource(R.string.settings_about_faq),
+                        onClick = {
+                            val page = if (java.util.Locale.getDefault().language == "ja") "README.md" else "README.en.md"
+                            runCatching { uriHandler.openUri("https://github.com/tonbiattack/muse-auto-approve-android/blob/main/$page#faq") }
                         },
                     )
                     Text(
@@ -440,6 +456,20 @@ private fun actionRuleSubtitle(rule: ActionRule): String {
     } else {
         scope
     }
+}
+
+@Composable
+private fun LinkRow(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.primary,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+    )
 }
 
 @Composable

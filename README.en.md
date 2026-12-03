@@ -1,42 +1,72 @@
 # Muse Auto Approve for Android
 
-An unofficial Android client for Muse ([muse.ai](https://muse.ai/)). It approves only the low-risk approval cards that **you explicitly trusted**, and leaves everything else to you.
+An unofficial Android client for [Muse](https://muse.ai/). It automatically approves only the low-risk approval cards you have explicitly trusted, and leaves everything else for you to review.
 
-It is the Android port of the Chrome extension [muse-auto-approve](https://github.com/tonbiattack/muse-auto-approve), with the same decision rules rewritten in Kotlin.
+This is the Android port of the desktop Chrome extension [muse-auto-approve](https://github.com/tonbiattack/muse-auto-approve), with the same decision rules reimplemented in Kotlin.
 
-> **Unofficial app.** Not affiliated with Muse. Use it at your own risk and follow Muse's terms of service. Auto-approval depends on Muse's UI and can break when that UI changes.
+> **Unofficial app.** Not affiliated with Muse. Use it at your own risk and in accordance with Muse's terms of service. Auto-approval depends on Muse's UI, so it can stop working when the site changes.
+
+## Screenshots
+
+| Approval card and pending badge | Manual approvals |
+| --- | --- |
+| ![Approval card](docs/screenshots/01-approval-card.png) | ![Pending approvals](docs/screenshots/02-pending.png) |
+| When Muse shows an approval card, the bell at the bottom right shows how many are waiting. Review it and choose "Allow once" or "Trust this site". | Anything you have not trusted is never clicked automatically; it waits here for review. |
+
+| Settings | History |
+| --- | --- |
+| ![Settings](docs/screenshots/03-settings.png) | ![History](docs/screenshots/04-history.png) |
+| Mode, trusted sites/actions/chats, language, and the emergency stop live here. | Approved, handled, waiting and failed approvals, newest first, up to 200 entries. |
+
+| Auto-approve off | Monitoring stopped |
+| --- | --- |
+| ![Off](docs/screenshots/05-off.png) | ![Monitoring stopped](docs/screenshots/06-monitoring.png) |
+| Nothing is automated while it is off. The banner takes you straight back. | If scanning stopped while the screen was off or the app was in the background, you are told when you return. |
+
+> The approval cards in these screenshots are **mock cards** used to check the UI on a real device (they are not real Muse tasks). Screenshots were taken on an OPPO CPH2699 (Android 16).
+
+## Quick start
+
+1. **Install**: get the signed APK from [Releases](https://github.com/tonbiattack/muse-auto-approve-android/releases), or add `https://github.com/tonbiattack/muse-auto-approve-android` to [Obtainium](https://github.com/ImranR98/Obtainium).
+2. **Sign in**: open the app and sign in on Muse's login screen (the session is kept in the WebView's cookies).
+3. **Turn it on**: Settings → "Enable auto-approval", and accept the risk notice. It is **off** by default.
+4. **Start manually**: keep the mode on "Only trusted" (the default). When an approval card appears, read it and choose "Allow once".
+5. **Trust what you repeat**: if you keep approving the same site, action or chat, choose "Trust this site", "Trust this action" or "Trust this chat" from the pending list. Those are approved automatically from then on.
+6. **Stop it**: tap the status chip at the top, or use "Emergency stop" in Settings.
 
 ## What it does
 
-- Opens Muse in an in-app WebView, so you can log in and keep working (the session lives in the WebView cookies)
-- Reads approval cards and automatically approves only trusted sites, chats and actions
-- Turns auto-approve on and off, chooses a mode (trusted items only / everything), and provides an emergency stop
-- Shows the approval history on the device (up to 200 entries), the manual approval queue, and a notification while approvals wait
-- Optional notifications when a task completes or fails (experimental)
-- Tells you when monitoring was paused by the screen going off or the app being in the background
+- Opens Muse in an in-app WebView and keeps you signed in (session cookies live in the WebView)
+- Reads approval cards and auto-approves only trusted sites, chats and actions
+- Auto-approval on/off, mode ("only trusted" / "allow all"), and an emergency stop
+- Approval history on the device (up to 200 entries), a manual-approval list, and a notification
+- Task-completed / task-failed notifications (opt-in, experimental)
+- Tells you when monitoring stopped while the screen was off or the app was in the background
 - Japanese and English UI
 
-## What it never does
+## What it does not do (by design)
 
-- **Never approves purchases automatically.** They stay manual regardless of your settings (only the app's "Allow once" button approves one).
-- **Never approves destructive actions** such as delete or overwrite automatically.
-- Never approves an unknown card.
-- Does not open downloads, pop-up windows or non-Muse sites inside the app.
+- **It never auto-approves purchases or payments.** They stay manual regardless of trust settings (only a tap on "Allow once" in the app approves them).
+- **It never auto-approves destructive actions** such as deletes or overwrites. Review and tap those yourself.
+- Unknown approval cards always stay manual.
+- Downloads, pop-up windows and sites other than Muse are not handled in-app (they are handed to an external browser or blocked).
+- It does not replace Muse's UI; it only displays the site in a WebView.
 
 ## Install
 
-Signed APKs are published on [Releases](https://github.com/tonbiattack/muse-auto-approve-android/releases).
-[Obtainium](https://github.com/ImranR98/Obtainium) can follow the updates for you.
+Signed APKs are published on [Releases](https://github.com/tonbiattack/muse-auto-approve-android/releases). [Obtainium](https://github.com/ImranR98/Obtainium) is the easiest way to follow updates.
 
-### Install with Obtainium
+### Installing with Obtainium
 
-1. In Obtainium choose "Add app" and paste `https://github.com/tonbiattack/muse-auto-approve-android`.
-2. Leave the source type on the automatic (GitHub Releases) choice.
-3. The latest `muse-auto-approve-vX.Y.Z.apk` will be installed.
+1. In Obtainium, choose "Add app" and paste
+   `https://github.com/tonbiattack/muse-auto-approve-android`
+2. Leave the repository type on auto-detect (GitHub Releases).
+3. The latest release's `muse-auto-approve-vX.Y.Z.apk` is installed.
 
-The deep link `obtainium://add/https://github.com/tonbiattack/muse-auto-approve-android` also works.
+You can also use the deep link
+`obtainium://add/https://github.com/tonbiattack/muse-auto-approve-android`.
 
-### Build it yourself
+### Building it yourself
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -45,88 +75,133 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Requires JDK 21 and the Android SDK (compileSdk 36, build-tools 36.1.0).
 
-To build a signed release locally, set `RELEASE_KEYSTORE_FILE`, `RELEASE_KEYSTORE_PASSWORD`,
-`RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`, then run `:app:assembleRelease`.
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which attaches the signed APK to a GitHub Release.
+To build a signed release locally, set these environment variables and run `:app:assembleRelease`.
 
+| Variable | Value |
+| --- | --- |
+| `RELEASE_KEYSTORE_FILE` | path to the keystore |
+| `RELEASE_KEYSTORE_PASSWORD` | keystore password |
+| `RELEASE_KEY_ALIAS` | key alias |
+| `RELEASE_KEY_PASSWORD` | key password |
 
-## Usage
+Pushing a `v*` tag makes `.github/workflows/release.yml` build a signed APK and attach it to a GitHub Release.
 
-1. Open the app and log in to Muse.
-2. While the status shows "OFF", nothing is automated.
-3. In Settings, turn on "Enable auto-approve" and accept the risk notice.
-4. Choose what to approve:
-   - **Trusted items only** (default): only the sites, chats and actions you trust.
-   - **Everything**: every navigation and action Muse asks for. Purchases and destructive actions stay manual.
-5. When a card appears, read it first. To trust the sender, use the waiting list at the bottom: "Trust this site", "Trust this action" or "Trust chat". Next time it is approved automatically.
-6. If anything looks wrong, press the status chip or use "Emergency stop" in Settings. Every automatic approval stops immediately.
+## Usage in detail
 
-### Rules
+1. Open the app; Muse's login screen appears. Sign in.
+2. While the status chip reads "Manual", nothing is automated.
+3. Settings → "Enable auto-approval". You must accept the risk notice.
+4. Choose the scope:
+   - **Only trusted** (default): approve only the sites, chats and actions you trust.
+   - **Allow all**: approve every site navigation and action Muse asks for. Purchases and destructive actions stay manual.
+5. When an approval card appears, review it yourself first. If you want to trust it, use the pending list at the bottom: "Trust this site", "Trust this action" or "Trust this chat". The next one from the same source is approved automatically.
+6. If anything looks wrong, tap the status chip at the top or use "Emergency stop" in Settings to stop all auto-approval immediately.
+
+Settings → "About" links to this README (Japanese / English) and the FAQ.
+
+### Approval rules
 
 | Card type | Auto-approved when |
 | --- | --- |
-| Navigation | The site is trusted (optionally with subdomains), or mode is Everything |
-| Upload | A trusted action rule names the destination site, or Everything with actions included |
-| Tool action | A trusted action rule matches the tool name/policy (optionally per site), or Everything with actions included |
-| Purchase | Never (only "Allow once") |
-| Destructive action | Never |
-| Unknown | Never |
+| Site navigation | It matches a trusted site (subdomains optional), or mode is "allow all" |
+| Upload | A trusted action rule names the destination site, or mode is "allow all" and "include actions" is on |
+| Tool action | A trusted action rule matches the tool name or policy (optionally scoped to a site), or mode is "allow all" and "include actions" is on |
+| Purchase / payment | Never auto-approved (only "Allow once") |
+| Destructive action | Never auto-approved |
+| Unknown card | Never auto-approved |
 
-Safety limits: the app clicks at most one card per scan, no more than once every 700 ms and 12 times a minute, never re-clicks the same approval within 5 seconds, and gives up after 3 clicks on one approval.
+The app never clicks the same approval twice within 5 seconds, clicks at most one card per scan, waits at least 700 ms between clicks, and caps clicks at 12 per minute. A single approval is clicked at most 3 times before it falls back to manual. Approvals already handled stay handled across app restarts.
 
 ## Differences from the Chrome extension
 
 | | Chrome extension | This app |
 | --- | --- | --- |
 | Runtime | Desktop Chrome | Android WebView |
-| Decision logic | content script (JavaScript) | Kotlin (`ApprovalPolicy` / `ApprovalEngine`) |
-| Injected scripts | content / shared / bridge | One main-world script that only reads the DOM and clicks |
-| Notifications | Toolbar badge | Manual approvals + task completed/failed (experimental) |
-| Background | Works while the tab lives | Stops with the screen off or in the background (below) |
-| Tabs | Multiple | One WebView |
-| Purchases / destructive actions | Configurable | Always manual |
+| Decision logic | content scripts (JavaScript) | Kotlin (`ApprovalPolicy` / `ApprovalEngine`) |
+| Injected scripts | content / shared / bridge | one script in the main world (DOM scan + click only) |
+| Notifications | toolbar badge | manual approvals + task completed/failed (experimental) |
+| Background | works while the tab lives | stops while the screen is off or the app is backgrounded (see below) |
+| Tabs | multiple tabs | a single WebView |
+| Purchases / destructive actions | automatable depending on settings | always manual |
+
+<a id="faq"></a>
+## FAQ
+
+**Auto-approval does not happen.**
+Check, in order: (1) the status chip reads "Auto" (if it reads "Manual", enable it in Settings); (2) with "only trusted", whether you have trusted that site, action or chat; (3) purchases, destructive actions and unknown cards are always manual by design; (4) approving many cards in a short time temporarily falls back to manual as a runaway guard (12 per minute, 3 clicks per approval).
+
+**The Muse page is blank.**
+On some device/WebView combinations, Muse's layout collapses to zero height and the page renders blank (seen on OPPO CPH2699 / Android 16 / WebView 158). If the same URL opens fine in Chrome, this is the cause. It is under investigation ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). Card detection still works, so manual approval is possible even on a blank page.
+
+**An approval card is showing but is not detected.**
+Muse's page structure may have changed. Try reloading; if that does not help, open an [issue](https://github.com/tonbiattack/muse-auto-approve-android/issues) with a screenshot of the Muse screen (with personal information removed).
+
+**I do not get notifications.**
+Android 13+ requires notification permission (the app asks on first run). Check that "Notify pending approvals" / "Notify task results" are on in Settings and that the system allows notifications for the app. Scanning stops while the screen is off, so approvals during that time are not notified.
+
+**I was signed out.**
+Either the app was reinstalled, the WebView data was cleared, or Muse expired the session. Sign in again. The app never sends cookies off the device.
+
+**Does it drain the battery?**
+It scans the DOM only while Muse is on screen. Scanning stops while the screen is off or the app is in the background.
 
 ## Background, screen-off and notifications
 
-- **Scanning stops while the screen is off (verified on a physical device).** On an OPPO CPH2699 (Android 16), an approval card injected with the screen off was not detected for 30 seconds; it was detected immediately after turning the screen on. The OS suspends WebView timers, and the app cannot work around it.
-- When monitoring was paused, the app says so after returning ("Monitoring stopped while the screen was off...") and scans again. It never pretends it kept working.
-- Approvals that appear while scanning is paused are **not approved until you return**; they are judged again on return.
-- Behaviour while the app is closed is not guaranteed; there is no continuous background monitoring.
+- **Scanning stops while the screen is off (verified on a device).** On an OPPO CPH2699 (Android 16), an approval card inserted while the screen was off was not detected for 30 seconds, then was detected immediately after the screen came back on. The OS suspends WebView timers; the app cannot work around it.
+- When scanning stopped, the app says so when you return ("scanning stopped while the screen was off or the app was in the background") and rescans. It does not pretend it was running.
+- Approvals that arrive while scanning is stopped are **not approved until you return**; they are evaluated again after the app resumes.
+- Behaviour while the app is closed is not guaranteed (there is no always-on background service).
 
 ### Notifications
 
-- **Manual approvals**: a notification while approvals are waiting, with the count. Tapping opens the app.
-- **Task completed / failed**: optional. This is an experimental detection based on the page state (react-query cache); it may not fire for every task. The same result for the same task is not repeated for 30 minutes.
-- You cannot approve from a notification. Approvals always happen in the app.
-- Tapping a notification only opens the app; it does not jump to the chat.
+- **Pending manual approvals**: a notification while approvals are waiting (with a count). Tapping it opens the app.
+- **Task completed / failed**: when enabled in Settings. This is experimental and detects Muse's task state from the page's react-query cache, so it may not fire for every task. The same task/result is not notified twice within 30 minutes.
+- You cannot approve from the notification. Approvals always happen inside the app.
+- Tapping the notification only opens the app (jumping to the specific chat is not supported).
 
 ### Multiple chats
 
-- Every approval card on the page is evaluated, whichever chat it belongs to. The pending list shows the chat name, so you can tell them apart.
-- "Trust this chat" auto-approves only that chat. A per-chat list or per-chat monitoring switch is not implemented.
+- Approval cards currently on screen are evaluated regardless of chat. The pending list shows the chat name, so you can tell which chat it belongs to.
+- "Trust this chat" auto-approves that chat's actions only. Per-chat lists or per-chat monitoring are not supported.
 
 ## Known limitations
 
-- **Verification covers an emulator and an OPPO device (Android 16).** Launch, loading muse.ai, card detection, manual approval, auto-approval, trust settings, history, the Japanese UI and recovery from screen-off were checked. The approval cards were synthetic cards that mimic Muse's DOM; **the real Muse approval flow is not verified.** If Muse changes its card DOM, auto-approval stops working (manual approval still works).
-- **Scanning stops with the screen off or in the background.** See "Background, screen-off and notifications".
-- Downloads, pop-ups and `target="_blank"` links cannot be opened in the app.
-- Clearing WebView cookies requires logging in again. Uninstalling removes settings and history.
-- The app depends on Muse card selectors such as `data-testid="hatch-inline-approval-card"`.
+- **Verification covers an emulator and an OPPO device (Android 16).** Launching, showing muse.ai, detecting an approval card, manual/auto approval, trust settings, history, Japanese UI, and recovery after screen-off were checked. The approval cards used were **test cards that mimic Muse's DOM**; the real Muse approval flow has **not** been verified. Changes to Muse's page structure or card DOM can break auto-approval (manual approval keeps working).
+- **On some devices the Muse screen is blank.** The WebView reports the CSS viewport height as 0, collapsing Muse's `h-dvh` layout. Chrome renders it correctly. Under investigation ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)).
+- **It stops while the screen is off or the app is backgrounded.** See above.
+- Downloads, pop-ups and `target="_blank"` links do not open in the app.
+- Clearing the WebView's cookies requires signing in again. Uninstalling the app also clears settings and history.
+- Muse's UI can change. The card detection relies on selectors such as `data-testid="hatch-inline-approval-card"`.
 
 ## Privacy
 
-- All decisions happen on the device. No external server or paid API is used.
+- All decisions happen on the device. Nothing is sent to external servers or paid APIs.
 - Settings and history are stored only in the app's local storage (SharedPreferences).
-- The WebView opens only `muse.ai` and its subdomains over HTTPS; everything else goes to the external browser.
+- The WebView only opens `muse.ai` and its subdomains over HTTPS; everything else is handed to an external browser.
 
 ## Development
+
+```
+app/src/main/
+├── assets/muse_approval.js      # DOM scan and card clicks (main world)
+├── java/com/tonbiattack/museautoapprove/
+│   ├── core/Hosts.kt            # host normalization and matching
+│   ├── data/                    # settings/history models and storage
+│   ├── engine/                  # card parsing, approval policy, rate limiting
+│   ├── web/                     # WebView, bridge, URL policy
+│   ├── notify/                  # pending-approval notifications
+│   └── ui/                      # Compose screens
+└── res/                         # strings (en / ja), theme, icons
+```
 
 ```bash
 ./gradlew :app:testDebugUnitTest   # unit tests for the decision logic
 ./gradlew :app:assembleDebug       # APK
 ```
 
-`engine/`, `core/Hosts.kt` and `web/MuseUrlPolicy.kt` have no Android dependencies and are covered by JVM unit tests. DOM scanning lives in `assets/muse_approval.js`; every dangerous decision is made in Kotlin.
+The decision logic (`engine/`, `core/Hosts.kt`, `web/MuseUrlPolicy.kt`) has no Android dependencies and is covered by JVM unit tests. DOM scanning is confined to `assets/muse_approval.js`, and every risky decision is made in Kotlin.
+
+Report bugs and Muse UI changes in [Issues](https://github.com/tonbiattack/muse-auto-approve-android/issues).
 
 ## License
 

@@ -118,6 +118,9 @@
     <string name="settings_about_disclaimer">Muse の非公式クライアントです。Muse とは関係ありません。自己責任で使用してください。</string>
     <string name="settings_about_repo">GitHub リポジトリ</string>
     <string name="settings_about_license">MIT ライセンス</string>
+    <string name="settings_about_readme_ja">README（日本語）</string>
+    <string name="settings_about_readme_en">README（English）</string>
+    <string name="settings_about_faq">よくある質問（FAQ）</string>
     <string name="settings_reset_dialog_title">設定を初期化しますか？</string>
     <string name="settings_reset_dialog_body">信頼したサイト・チャット・操作と設定を削除します。</string>
     <string name="settings_rule_delete_title">このルールを削除しますか？</string>
