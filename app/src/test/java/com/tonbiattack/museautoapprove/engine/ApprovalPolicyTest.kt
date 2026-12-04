@@ -221,4 +221,74 @@ class ApprovalPolicyTest {
             ApprovalPolicy.decide(unknown, settings(mode = ApprovalMode.ALL, includeActions = true), false),
         )
     }
+
+    @Test
+    fun a_trusted_chat_does_not_approve_unknown_cards() {
+        val unknown = ParsedCard(
+            host = "",
+            chat = "Daily",
+            title = "Something",
+            action = "Something",
+            policy = "",
+            site = "",
+            kind = ApprovalKind.UNKNOWN,
+        )
+
+        assertEquals(
+            PolicyDecision.Manual(PolicyReason.UNKNOWN),
+            ApprovalPolicy.decide(unknown, settings(chats = listOf(ChatRule(name = "Daily")), mode = ApprovalMode.ALL), false),
+        )
+    }
+
+    @Test
+    fun trusted_chat_and_mode_all_do_not_approve_purchases_even_with_a_host() {
+        val purchase = ParsedCard(
+            host = "shop.example.com",
+            chat = "Daily",
+            title = "Check out",
+            action = "",
+            policy = "",
+            site = "",
+            kind = ApprovalKind.NAVIGATION,
+        )
+        val trusted = settings(chats = listOf(ChatRule(name = "Daily")), mode = ApprovalMode.ALL)
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.PURCHASE), ApprovalPolicy.decide(purchase, trusted, false))
+    }
+
+    @Test
+    fun trusted_chat_does_not_approve_destructive_actions() {
+        val destructive = ParsedCard(
+            host = "example.com",
+            chat = "Daily",
+            title = "Delete project",
+            action = "Delete project",
+            policy = "",
+            site = "",
+            kind = ApprovalKind.ACTION,
+        )
+
+        assertEquals(
+            PolicyDecision.Manual(PolicyReason.DESTRUCTIVE),
+            ApprovalPolicy.decide(destructive, settings(chats = listOf(ChatRule(name = "Daily"))), false),
+        )
+    }
+
+    @Test
+    fun allow_once_is_still_honoured_for_purchases() {
+        val purchase = ParsedCard(
+            host = "",
+            chat = "",
+            title = "Check out",
+            action = "Check out",
+            policy = "",
+            site = "",
+            kind = ApprovalKind.ACTION,
+        )
+
+        assertEquals(
+            PolicyDecision.Auto(PolicyReason.ALLOWED_ONCE),
+            ApprovalPolicy.decide(purchase, settings(), allowOnce = true),
+        )
+    }
 }

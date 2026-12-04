@@ -48,7 +48,7 @@ This is the Android port of the desktop Chrome extension [muse-auto-approve](htt
 
 - **It never auto-approves purchases or payments.** They stay manual regardless of trust settings (only a tap on "Allow once" in the app approves them).
 - **It never auto-approves destructive actions** such as deletes or overwrites. Review and tap those yourself.
-- Unknown approval cards always stay manual.
+- Unknown approval cards always stay manual. Purchases, destructive actions and unknown cards are never auto-approved, even in a trusted chat or with "Allow all".
 - Downloads, pop-up windows and sites other than Muse are not handled in-app (they are handed to an external browser or blocked).
 - It does not replace Muse's UI; it only displays the site in a WebView.
 
@@ -151,13 +151,13 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 - When scanning stopped, the app says so when you return ("scanning stopped while the screen was off or the app was in the background") and rescans. It does not pretend it was running.
 - Approvals that arrive while scanning is stopped are **not approved until you return**; they are evaluated again after the app resumes.
 - Behaviour while the app is closed is not guaranteed (there is no always-on background service).
+- Settings → "Keep the screen on while monitoring" prevents screen-off while the app is in the foreground with auto-approval on (off by default; uses more battery). It does not bypass OS limits.
 
 ### Notifications
 
-- **Pending manual approvals**: a notification while approvals are waiting (with a count). Tapping it opens the app.
+- **Pending manual approvals**: a notification while approvals are waiting (with a count). Tapping it opens the app and, when the approval was found on a trusted muse.ai URL, navigates to that chat.
 - **Task completed / failed**: when enabled in Settings. This is experimental and detects Muse's task state from the page's react-query cache, so it may not fire for every task. The same task/result is not notified twice within 30 minutes.
 - You cannot approve from the notification. Approvals always happen inside the app.
-- Tapping the notification only opens the app (jumping to the specific chat is not supported).
 
 ### Multiple chats
 
@@ -166,7 +166,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 
 ## Known limitations
 
-- **Verification covers an emulator and an OPPO device (Android 16).** Launching, showing muse.ai, detecting an approval card, manual/auto approval, trust settings, history, Japanese UI, and recovery after screen-off were checked. The approval cards used were **test cards that mimic Muse's DOM**; the real Muse approval flow has **not** been verified. Changes to Muse's page structure or card DOM can break auto-approval (manual approval keeps working).
+- **Verification covers an emulator and an OPPO device (Android 16).** Launching, showing muse.ai, detecting an approval card, manual/auto approval, trust settings, history, Japanese UI, and recovery after screen-off were checked. Besides **test cards that mimic Muse's DOM**, auto-approval was also confirmed **against the real Muse approval flow on 2026-12-04** (the exact device and approval kind were not recorded). Changes to Muse's page structure or card DOM can break auto-approval (manual approval keeps working).
 - **On some devices the Muse screen is blank.** The WebView reports the CSS viewport height as 0, collapsing Muse's `h-dvh` layout (Chrome renders it correctly). From v0.1.2 the app detects this and supplies the measured height ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). Devices where the correction does not apply may still show a blank page.
 - **It stops while the screen is off or the app is backgrounded.** See above.
 - Downloads, pop-ups and `target="_blank"` links do not open in the app.

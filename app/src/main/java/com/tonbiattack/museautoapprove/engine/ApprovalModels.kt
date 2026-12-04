@@ -15,6 +15,7 @@ data class ApprovalCard(
     val preview: Boolean = false,
     val hasAlways: Boolean = false,
     val hasOnce: Boolean = false,
+    val pageUrl: String = "",
 )
 
 /**
@@ -57,6 +58,8 @@ data class PendingApproval(
     val lastSeenAt: Long,
     val token: Int,
     val approvalId: String,
+    /** 検出時のページ URL。通知から対象チャットへ戻るために使う。 */
+    val pageUrl: String = "",
 )
 
 /** 自動承認しなかった理由。手動承認待ちの説明に使う。 */

@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +111,12 @@ fun SettingsScreen(
                         description = stringResource(R.string.settings_open_background_desc),
                         checked = settings.openBackground,
                         onCheckedChange = { value -> controller.update { it.copy(openBackground = value) } },
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_keep_screen_on),
+                        description = stringResource(R.string.settings_keep_screen_on_desc),
+                        checked = settings.keepScreenOn,
+                        onCheckedChange = { value -> controller.update { it.copy(keepScreenOn = value) } },
                     )
                     SwitchRow(
                         title = stringResource(R.string.settings_notify),
@@ -287,6 +294,37 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+
+            item {
+                val diagnostics by controller.diagnostics.collectAsState()
+                SectionCard(title = stringResource(R.string.settings_diagnostics_title)) {
+                    Text(
+                        text = stringResource(R.string.settings_diagnostics_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    val lastSeen = if (diagnostics.lastReportAt == 0L) {
+                        stringResource(R.string.settings_diagnostics_never)
+                    } else {
+                        val seconds = ((System.currentTimeMillis() - diagnostics.lastReportAt) / 1000).coerceAtLeast(0)
+                        if (seconds < 60) {
+                            stringResource(R.string.settings_diagnostics_seconds_ago, seconds.toInt())
+                        } else {
+                            stringResource(R.string.settings_diagnostics_minutes_ago, (seconds / 60).toInt())
+                        }
+                    }
+                    DiagnosticRow(stringResource(R.string.settings_diagnostics_last), lastSeen)
+                    DiagnosticRow(stringResource(R.string.settings_diagnostics_cards), diagnostics.cards.toString())
+                    DiagnosticRow(stringResource(R.string.settings_diagnostics_pending), diagnostics.pending.toString())
+                    DiagnosticRow(stringResource(R.string.settings_diagnostics_reports), diagnostics.reports.toString())
+                    diagnostics.lastError?.let { error ->
+                        DiagnosticRow(stringResource(R.string.settings_diagnostics_error), error)
+                    }
+                    OutlinedButton(onClick = { controller.requestScanNow() }) {
+                        Text(stringResource(R.string.settings_diagnostics_rescan))
+                    }
                 }
             }
 
@@ -584,4 +622,19 @@ private fun AddChatDialog(
             }
         },
     )
+}
+
+@Composable
+private fun DiagnosticRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = value, style = MaterialTheme.typography.bodySmall)
+    }
 }

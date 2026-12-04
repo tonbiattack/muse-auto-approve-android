@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
 import com.tonbiattack.museautoapprove.i18n.LocaleHelper
+import com.tonbiattack.museautoapprove.notify.PendingNotifier
 import com.tonbiattack.museautoapprove.ui.MuseApp
 import com.tonbiattack.museautoapprove.ui.MuseTheme
 
@@ -59,6 +60,21 @@ class MainActivity : ComponentActivity() {
                 MuseApp(controller = controller, onExit = { finish() })
             }
         }
+
+        openFromNotification(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openFromNotification(intent)
+    }
+
+    /** 通知に添えられたチャット URL を開く。信頼済みオリジン以外は無視する。 */
+    private fun openFromNotification(intent: Intent?) {
+        val url = intent?.getStringExtra(PendingNotifier.EXTRA_OPEN_URL) ?: return
+        intent.removeExtra(PendingNotifier.EXTRA_OPEN_URL)
+        controller.openPendingChat(url)
     }
 
     override fun onResume() {

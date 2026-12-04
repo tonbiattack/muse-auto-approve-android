@@ -46,7 +46,7 @@ class PendingNotifier(private val context: Context) {
 
     // canNotify() で通知の有効性と POST_NOTIFICATIONS を確認済み。Lint はヘルパー越しの判定を追えない。
     @SuppressLint("MissingPermission")
-    fun update(count: Int) {
+    fun update(count: Int, url: String? = null) {
         if (count <= 0) {
             cancel()
             return
@@ -55,8 +55,14 @@ class PendingNotifier(private val context: Context) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_approve)
             .setContentTitle(context.getString(R.string.notification_title, count))
-            .setContentText(context.getString(R.string.notification_body))
-            .setContentIntent(openAppIntent(PENDING_REQUEST))
+            .setContentText(
+                if (url.isNullOrBlank()) {
+                    context.getString(R.string.notification_body)
+                } else {
+                    context.getString(R.string.notification_body_with_chat)
+                },
+            )
+            .setContentIntent(openAppIntent(PENDING_REQUEST, url))
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -99,9 +105,12 @@ class PendingNotifier(private val context: Context) {
         runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
     }
 
-    private fun openAppIntent(requestCode: Int): PendingIntent {
+    private fun openAppIntent(requestCode: Int, url: String? = null): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (!url.isNullOrBlank()) {
+            intent.putExtra(EXTRA_OPEN_URL, url)
+        }
         return PendingIntent.getActivity(
             context,
             requestCode,
@@ -127,5 +136,8 @@ class PendingNotifier(private val context: Context) {
         const val TASK_NOTIFICATION_ID = 2001
         private const val PENDING_REQUEST = 0
         private const val TASK_REQUEST = 1
+
+        /** 通知タップ時に開く Muse の URL（信頼済みオリジンのみ）。 */
+        const val EXTRA_OPEN_URL = "com.tonbiattack.museautoapprove.EXTRA_OPEN_URL"
     }
 }

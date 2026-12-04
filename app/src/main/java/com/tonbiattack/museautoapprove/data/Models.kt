@@ -51,6 +51,8 @@ data class AppSettings(
     val preferAlways: Boolean = true,
     val openBackground: Boolean = true,
     val notifyPending: Boolean = true,
+    /** 監視中だけ画面を消灯させない。失敗しても既定はオフ。 */
+    val keepScreenOn: Boolean = false,
     /** タスク完了の通知。Muse の内部状態に依存する実験的な検出のため既定はオフ。 */
     val notifyCompleted: Boolean = false,
     /** タスク失敗の通知。同上。 */
