@@ -88,6 +88,8 @@
     <string name="settings_prefer_always_desc">カードに「常に許可」があればそちらを押します。</string>
     <string name="settings_open_background">折りたたまれた承認を開く</string>
     <string name="settings_open_background_desc">折りたたまれた承認を1件ずつ展開して内容を読み取ります。</string>
+    <string name="settings_keep_screen_on">監視中は画面をオンに保つ</string>
+    <string name="settings_keep_screen_on_desc">このアプリが前面にあり自動承認がオンの間だけ、画面を消灯させません。電池を多く消費します。</string>
     <string name="settings_notify">手動承認待ちを通知</string>
     <string name="settings_notify_desc">承認待ちがある間、通知を表示します。</string>
     <string name="settings_notify_completed">タスク完了を通知</string>
@@ -164,10 +166,21 @@
     <string name="notification_channel_description">Muse が手動承認を待っている間に通知します</string>
     <string name="notification_title">承認待ちが %1$d 件あります</string>
     <string name="notification_body">アプリを開いて確認してください</string>
+    <string name="notification_body_with_chat">タップすると承認待ちのチャットを開きます</string>
     <string name="notification_task_channel_name">タスクの状態</string>
     <string name="notification_task_channel_description">Muse のタスクが完了・失敗したときに通知します</string>
     <string name="notification_task_completed_title">タスクが完了しました</string>
     <string name="notification_task_failed_title">タスクが失敗しました</string>
     <string name="notification_task_body">チャット: %1$s</string>
     <string name="notification_task_unknown_chat">Muse</string>
-</resources>
+    <string name="settings_diagnostics_title">診断情報</string>
+    <string name="settings_diagnostics_desc">承認カードが出ないときに、検出が動いているかを切り分けるための情報です。ページの本文やチャット名は記録しません。</string>
+    <string name="settings_diagnostics_last">最終受信</string>
+    <string name="settings_diagnostics_never">まだ受信していません</string>
+    <string name="settings_diagnostics_seconds_ago">%1$d 秒前</string>
+    <string name="settings_diagnostics_minutes_ago">%1$d 分前</string>
+    <string name="settings_diagnostics_cards">検出したカード</string>
+    <string name="settings_diagnostics_pending">承認待ち</string>
+    <string name="settings_diagnostics_reports">受信回数</string>
+    <string name="settings_diagnostics_error">最終エラー</string>
+    <string name="settings_diagnostics_rescan">再スキャン</string></resources>

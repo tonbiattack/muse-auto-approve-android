@@ -25,11 +25,17 @@ object ApprovalPolicy {
         if (!settings.enabled) return PolicyDecision.Manual(PolicyReason.DISABLED)
 
         val headline = card.title.ifEmpty { card.action }
-        if (card.host.isEmpty() && Patterns.PURCHASE.containsMatchIn(headline)) {
+        // 購入・破壊的操作は、ホストの有無や信頼設定（チャット・サイト・ALL モード）に関係なく自動承認しない。
+        // 遷移先が決済ページというだけのカードもここで止まるが、安全側に倒す。
+        if (Patterns.PURCHASE.containsMatchIn(headline)) {
             return PolicyDecision.Manual(PolicyReason.PURCHASE)
         }
-        if (card.host.isEmpty() && Patterns.DESTRUCTIVE.containsMatchIn(headline)) {
+        if (Patterns.DESTRUCTIVE.containsMatchIn(headline)) {
             return PolicyDecision.Manual(PolicyReason.DESTRUCTIVE)
+        }
+        // 未知のカードは、信頼済みチャットのカードでも自動承認しない。
+        if (card.kind == ApprovalKind.UNKNOWN) {
+            return PolicyDecision.Manual(PolicyReason.UNKNOWN)
         }
         if (card.chat.isNotEmpty() && settings.trustedChats.any { it.enabled && it.name == card.chat }) {
             return PolicyDecision.Auto(PolicyReason.TRUSTED_CHAT)

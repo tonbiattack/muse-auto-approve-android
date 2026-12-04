@@ -257,7 +257,8 @@
       surface: (node.closest('[data-testid="hatch-inline-approval-card"]') || node).getAttribute('data-hatch-approval-surface') || '',
       preview: false,
       hasAlways: !!buttons.always,
-      hasOnce: !!buttons.once
+      hasOnce: !!buttons.once,
+      u: String(location.href || '').slice(0, 500)
     };
   }
 
@@ -274,7 +275,8 @@
       surface: 'panel',
       preview: true,
       hasAlways: false,
-      hasOnce: false
+      hasOnce: false,
+      u: String(location.href || '').slice(0, 500)
     };
   }
 

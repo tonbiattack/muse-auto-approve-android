@@ -1,0 +1,34 @@
+[
+  {
+    "name": "navigation-with-chat",
+    "text": "Allow Muse to access github.com?\nThis task is from the chat \"Daily Report\".",
+    "heading": "Allow access to github.com",
+    "policy": "",
+    "site": "",
+    "expect": { "host": "github.com", "chat": "Daily Report", "kind": "NAVIGATION", "action": "", "site": "" }
+  },
+  {
+    "name": "upload-to-a-site",
+    "text": "Upload report.pdf to drive.google.com",
+    "heading": "",
+    "policy": "connector.browser.page.upload",
+    "site": "https://drive.google.com/drive/folders/abc",
+    "expect": { "host": "", "chat": "", "kind": "UPLOAD", "action": "", "site": "drive.google.com" }
+  },
+  {
+    "name": "terminal-action",
+    "text": "Run the command npm test?",
+    "heading": "Run the command npm test",
+    "policy": "connector.terminal.run",
+    "site": "",
+    "expect": { "host": "", "chat": "", "kind": "ACTION", "action": "Run the command npm test", "site": "" }
+  },
+  {
+    "name": "empty-card-stays-unknown",
+    "text": "",
+    "heading": "",
+    "policy": "",
+    "site": "",
+    "expect": { "host": "", "chat": "", "kind": "UNKNOWN", "action": "", "site": "" }
+  }
+]

@@ -70,6 +70,13 @@ class MuseController(private val context: Context) {
      */
     val monitoringInterrupted = MutableStateFlow(false)
 
+    /**
+     * 直近の走査の状態。診断用の数値だけで、カード本文・チャット名・URL は保持しない
+     * （Issue #15）。「検出されない」ときに、スクリプトが動いているのか・カードが
+     * 見えているのかを切り分けるために使う。
+     */
+    val diagnostics = MutableStateFlow(ScanDiagnostics())
+
     /** 言語設定が変わったときに Activity を作り直すためのフック。 */
     var onLanguageChanged: (() -> Unit)? = null
 
@@ -100,6 +107,7 @@ class MuseController(private val context: Context) {
     private var screenOn = true
     private var interruptedAt = 0L
     private var notifiedCount = 0
+    private var notifiedUrl = ""
 
     init {
         notifier.ensureChannel()
@@ -185,6 +193,18 @@ class MuseController(private val context: Context) {
         if (value) resumeMonitoring() else pauseMonitoring()
         refreshMonitoring()
         updateNotification()
+    }
+
+    /**
+     * 通知から開くチャット。[url] は JS が報告した検出時の URL で、信頼済みの
+     * Muse オリジンのときだけ読み込む。開けなければ false（通常の起動のまま）。
+     */
+    fun openPendingChat(url: String): Boolean {
+        if (!MuseUrlPolicy.isTrusted(url)) return false
+        val view = webView ?: return false
+        pageError.value = false
+        view.loadUrl(url)
+        return true
     }
 
     /** 画面の点灯・消灯。消灯中は WebView の走査が止まるので、状態表示に反映する。 */
@@ -397,6 +417,11 @@ class MuseController(private val context: Context) {
         view.post { view.evaluateJavascript(call, null) }
     }
 
+    /** 診断画面の「再スキャン」から呼ぶ。 */
+    fun requestScanNow() {
+        requestScan()
+    }
+
     private fun requestScan() {
         val view = webView ?: return
         val call = scanCall()
@@ -425,15 +450,27 @@ class MuseController(private val context: Context) {
             onSuccess = { raw -> raw.map { it.toCard() } },
             onFailure = { error ->
                 Log.w(TAG, "card payload rejected", error)
+                diagnostics.value = diagnostics.value.copy(
+                    lastError = "invalid-payload",
+                    lastReportAt = System.currentTimeMillis(),
+                )
                 return
             },
         )
         Log.d(TAG, "cards=${cards.size} enabled=${settings.value.enabled}")
         val snapshot = settings.value
+        val now = System.currentTimeMillis()
+        diagnostics.value = diagnostics.value.copy(
+            lastReportAt = now,
+            reports = diagnostics.value.reports + 1,
+            cards = cards.size,
+            lastError = null,
+        )
         worker.execute {
             val outcome = engine.evaluate(cards, snapshot)
             Log.d(TAG, "decision clicks=${outcome.clicks.size} pending=${outcome.pending.size} logs=${outcome.logs.size}")
             pending.value = outcome.pending
+            diagnostics.value = diagnostics.value.copy(pending = outcome.pending.size)
             if (outcome.logs.isNotEmpty()) historyRepo.addAll(outcome.logs)
             dispatch(outcome)
             updateNotification()
@@ -517,13 +554,16 @@ class MuseController(private val context: Context) {
             if (notifiedCount != 0 || !current.notifyPending) {
                 notifier.cancel()
                 notifiedCount = 0
+                notifiedUrl = ""
             }
             return
         }
         val count = pending.value.size
-        if (count == notifiedCount) return
+        val chatUrl = pending.value.firstOrNull { it.pageUrl.isNotEmpty() }?.pageUrl.orEmpty()
+        if (count == notifiedCount && chatUrl == notifiedUrl) return
         notifiedCount = count
-        notifier.update(count)
+        notifiedUrl = chatUrl
+        notifier.update(count, chatUrl.ifEmpty { null })
     }
 
     private fun openExternally(url: String) {
@@ -570,6 +610,7 @@ private data class RawCard(
     val preview: Boolean = false,
     val hasAlways: Boolean = false,
     val hasOnce: Boolean = false,
+    val u: String = "",
 ) {
     fun toCard(): ApprovalCard = ApprovalCard(
         token = t,
@@ -582,5 +623,15 @@ private data class RawCard(
         preview = preview,
         hasAlways = hasAlways,
         hasOnce = hasOnce,
+        pageUrl = u.take(500),
     )
 }
+
+/** 直近の走査の状態（数値のみ）。 */
+data class ScanDiagnostics(
+    val lastReportAt: Long = 0L,
+    val reports: Int = 0,
+    val cards: Int = 0,
+    val pending: Int = 0,
+    val lastError: String? = null,
+)

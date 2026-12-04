@@ -3,6 +3,10 @@
 package com.tonbiattack.museautoapprove.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -43,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +70,23 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
     val pageError by controller.pageError.collectAsStateWithLifecycle()
     val monitoring by controller.monitoring.collectAsStateWithLifecycle()
     val monitoringInterrupted by controller.monitoringInterrupted.collectAsStateWithLifecycle()
+
+    // 監視中だけ画面を消灯させない（Issue #13）。オプションがオフ・自動承認がオフ・
+    // 緊急停止中はフラグを外す。OS の制限は回避しない。
+    val view = LocalView.current
+    val activity = remember(view) { view.context.findActivity() }
+    val keepScreenOn = settings.keepScreenOn && settings.enabled && !settings.emergencyStopped
+    DisposableEffect(keepScreenOn, activity) {
+        val window = activity?.window
+        if (window != null) {
+            if (keepScreenOn) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
 
     var screen by rememberSaveable { mutableStateOf(Screen.BROWSER) }
     var showPending by rememberSaveable { mutableStateOf(false) }
@@ -343,4 +365,14 @@ private fun BrowserBottomBar(controller: MuseController) {
             }
         }
     }
+}
+
+/** Compose の Context から Activity を取り出す。 */
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }

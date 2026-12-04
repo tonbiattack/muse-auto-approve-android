@@ -88,6 +88,8 @@
     <string name="settings_prefer_always_desc">Clicks the always-allow option when the card offers one.</string>
     <string name="settings_open_background">Open collapsed approvals</string>
     <string name="settings_open_background_desc">Expands one collapsed approval at a time so it can be read.</string>
+    <string name="settings_keep_screen_on">Keep the screen on while monitoring</string>
+    <string name="settings_keep_screen_on_desc">Keeps the display on only while this app is in the foreground with auto-approval on. Uses more battery.</string>
     <string name="settings_notify">Notify for manual approvals</string>
     <string name="settings_notify_desc">Shows a notification while approvals are waiting.</string>
     <string name="settings_notify_completed">Notify when a task completes</string>
@@ -164,10 +166,21 @@
     <string name="notification_channel_description">Notifies while Muse is waiting for manual approvals</string>
     <string name="notification_title">%1$d waiting for approval</string>
     <string name="notification_body">Open the app to review them</string>
+    <string name="notification_body_with_chat">Tap to open the chat with waiting approvals</string>
     <string name="notification_task_channel_name">Task status</string>
     <string name="notification_task_channel_description">Notifies when a Muse task completes or fails</string>
     <string name="notification_task_completed_title">Task completed</string>
     <string name="notification_task_failed_title">Task failed</string>
     <string name="notification_task_body">Chat: %1$s</string>
     <string name="notification_task_unknown_chat">Muse</string>
-</resources>
+    <string name="settings_diagnostics_title">Diagnostics</string>
+    <string name="settings_diagnostics_desc">Helps you tell whether detection is working when no approval card appears. Page text and chat names are never recorded.</string>
+    <string name="settings_diagnostics_last">Last scan report</string>
+    <string name="settings_diagnostics_never">Not received yet</string>
+    <string name="settings_diagnostics_seconds_ago">%1$d s ago</string>
+    <string name="settings_diagnostics_minutes_ago">%1$d min ago</string>
+    <string name="settings_diagnostics_cards">Cards seen</string>
+    <string name="settings_diagnostics_pending">Waiting for approval</string>
+    <string name="settings_diagnostics_reports">Reports received</string>
+    <string name="settings_diagnostics_error">Last error</string>
+    <string name="settings_diagnostics_rescan">Scan again</string></resources>

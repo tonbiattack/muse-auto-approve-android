@@ -232,6 +232,7 @@ class ApprovalEngine(
         lastSeenAt = now,
         token = card.token,
         approvalId = card.approvalId,
+        pageUrl = card.pageUrl,
     )
 
     private fun log(parsed: ParsedCard, result: LogResult, now: Long): ApprovalLog = ApprovalLog(
