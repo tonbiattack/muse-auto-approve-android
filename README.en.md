@@ -177,7 +177,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 
 - All decisions happen on the device. Nothing is sent to external servers or paid APIs.
 - Settings and history are stored only in the app's local storage (SharedPreferences).
-- The WebView only opens `muse.ai` and its subdomains over HTTPS; everything else is handed to an external browser.
+- The WebView only opens `muse.ai` and its subdomains over HTTPS; everything else is handed to an external browser. The exception is the authentication domains used while signing in (`facebook.com`, `meta.com`, `messenger.com`, `appleid.apple.com`, `accounts.google.com` and their subdomains, HTTPS only), which are opened in the WebView so the login can finish. Those pages are not treated as trusted: approval scanning and auto-approval never run on them.
 
 ## Development
 

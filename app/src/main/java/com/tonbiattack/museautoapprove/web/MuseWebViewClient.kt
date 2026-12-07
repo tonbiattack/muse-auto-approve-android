@@ -10,35 +10,37 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 
 /**
- * アプリ内で開くのは Muse のオリジンだけ。外部リンクは [onBlockedNavigation] で
- * 外部ブラウザへ逃がし、SSL エラーや読み込み失敗は画面に出す。
+ * アプリ内で開くのは Muse のオリジンと、ログイン中継の認証ドメインだけ。
+ * それ以外の外部リンクは [onBlockedNavigation] で外部ブラウザへ逃がし、
+ * SSL エラーや読み込み失敗は画面に出す。
  */
 class MuseWebViewClient(
     private val onBlockedNavigation: (String) -> Unit,
-    private val onTrustedPageStarted: (String) -> Unit,
-    private val onTrustedPageFinished: () -> Unit,
+    private val onPageStarted: (trusted: Boolean) -> Unit,
+    private val onPageFinished: (trusted: Boolean) -> Unit,
     private val onPageError: () -> Unit,
     private val onRenderProcessGone: () -> Unit,
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val url = request.url?.toString().orEmpty()
-        if (MuseUrlPolicy.isTrusted(url)) return false
+        if (MuseUrlPolicy.isTrusted(url) || MuseUrlPolicy.isLoginHost(url)) return false
         onBlockedNavigation(url)
         return true
     }
 
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-        if (!MuseUrlPolicy.isTrusted(url)) {
+        val trusted = MuseUrlPolicy.isTrusted(url)
+        if (!trusted && !MuseUrlPolicy.isLoginHost(url)) {
             view.stopLoading()
             if (!url.isNullOrBlank()) onBlockedNavigation(url)
             return
         }
-        onTrustedPageStarted(url.orEmpty())
+        onPageStarted(trusted)
     }
 
     override fun onPageFinished(view: WebView, url: String?) {
-        if (MuseUrlPolicy.isTrusted(url)) onTrustedPageFinished()
+        onPageFinished(MuseUrlPolicy.isTrusted(url))
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

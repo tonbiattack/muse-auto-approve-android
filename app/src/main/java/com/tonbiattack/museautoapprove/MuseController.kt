@@ -127,13 +127,14 @@ class MuseController(private val context: Context) {
         )
         view.webViewClient = MuseWebViewClient(
             onBlockedNavigation = ::openExternally,
-            onTrustedPageStarted = {
-                trustedPage = true
-                onPageStarted()
+            onPageStarted = { trusted ->
+                trustedPage = trusted
+                if (trusted) onPageStarted()
             },
-            onTrustedPageFinished = {
+            onPageFinished = { trusted ->
                 loading.value = false
-                inject()
+                // ログイン中継のページには承認スクリプトを注入しない。
+                if (trusted) inject()
             },
             onPageError = {
                 pageError.value = true

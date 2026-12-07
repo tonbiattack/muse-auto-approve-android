@@ -178,7 +178,7 @@ Muse を表示している間だけ DOM を走査します。画面消灯・バ�
 
 - 承認の判定はすべて端末内で行います。外部のサーバーや有料 API には送信しません。
 - 履歴と設定はアプリのローカル storage（SharedPreferences）にだけ保存します。
-- WebView は `muse.ai` とそのサブドメイン（HTTPS のみ）だけをアプリ内で開きます。それ以外は外部ブラウザに渡します。
+- WebView は `muse.ai` とそのサブドメイン（HTTPS のみ）だけをアプリ内で開きます。それ以外は外部ブラウザに渡します。ただしログインの中継に使われる認証ドメイン（`facebook.com` / `meta.com` / `messenger.com` / `appleid.apple.com` / `accounts.google.com` とそのサブドメイン、HTTPS のみ）は、ログインを完了させるために WebView 内で開きます。これらのページは「信頼済み」ではなく、承認スキャンや自動承認の対象にはなりません。
 
 ## 開発
 
