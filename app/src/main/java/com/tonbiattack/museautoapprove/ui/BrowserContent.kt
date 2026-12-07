@@ -61,6 +61,17 @@ fun BrowserContent(
             )
         }
 
+        // ドライラン中は「押さない」ことを画面上でも明示する。
+        if (settings.enabled && !settings.emergencyStopped && settings.dryRun) {
+            WarningBanner(
+                text = stringResource(R.string.banner_dry_run_body),
+                actionLabel = null,
+                onAction = {},
+                container = MaterialTheme.colorScheme.secondaryContainer,
+                content = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+
         // 消灯・バックグラウンドで止まっていたことを黙って隠さない。
         if (monitoringInterrupted && monitoring.isMonitoring) {
             WarningBanner(
@@ -112,7 +123,7 @@ fun BrowserContent(
 @Composable
 private fun WarningBanner(
     text: String,
-    actionLabel: String,
+    actionLabel: String?,
     onAction: () -> Unit,
     container: Color,
     content: Color,
@@ -134,8 +145,10 @@ private fun WarningBanner(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onAction) {
-                Text(text = actionLabel, color = content)
+            if (actionLabel != null) {
+                TextButton(onClick = onAction) {
+                    Text(text = actionLabel, color = content)
+                }
             }
         }
     }

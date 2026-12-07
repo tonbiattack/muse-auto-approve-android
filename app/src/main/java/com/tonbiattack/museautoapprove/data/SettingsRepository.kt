@@ -23,6 +23,20 @@ class SettingsRepository(context: Context) {
 
     val settings: StateFlow<AppSettings> = state.asStateFlow()
 
+    /**
+     * クイック設定タイルや設定のインポートなど、このインスタンス以外からの書き込みにも
+     * 追従する。同じキーの変更だけを拾い、値が変わったときだけ状態を差し替える。
+     */
+    private val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != KEY) return@OnSharedPreferenceChangeListener
+        val loaded = load()
+        if (loaded != state.value) state.value = loaded
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
     @Synchronized
     fun update(transform: (AppSettings) -> AppSettings): AppSettings {
         val next = transform(state.value).normalized()
@@ -33,6 +47,23 @@ class SettingsRepository(context: Context) {
 
     @Synchronized
     fun reset(): AppSettings = update { AppSettings() }
+
+    /** 設定を丸ごと差し替える（バックアップからの復元）。 */
+    @Synchronized
+    fun replaceAll(settings: AppSettings): AppSettings {
+        val next = settings.normalized()
+        prefs.edit().putString(KEY, json.encodeToString(AppSettings.serializer(), next)).apply()
+        state.value = next
+        return next
+    }
+
+    fun exportJson(): String = SettingsBackup.encode(state.value)
+
+    /** 読めない・形式が違うときは null（設定は変えない）。 */
+    fun importJson(text: String): AppSettings? {
+        val decoded = SettingsBackup.decode(text) ?: return null
+        return replaceAll(decoded)
+    }
 
     private fun load(): AppSettings {
         val raw = prefs.getString(KEY, null) ?: return AppSettings()

@@ -38,6 +38,7 @@ class ApprovalEngine(
     private val recentClicks = ArrayList<Long>()
     private val waiting = LinkedHashMap<String, PendingApproval>()
     private val allowOnceKeys = HashSet<String>()
+    private val plannedLogs = HashSet<String>()
     private var lastClickAt = 0L
 
     init {
@@ -65,6 +66,7 @@ class ApprovalEngine(
             recentClicks.clear()
             waiting.clear()
             allowOnceKeys.clear()
+            plannedLogs.clear()
             lastClickAt = 0L
         }
     }
@@ -117,6 +119,27 @@ class ApprovalEngine(
                         }
                         val countKey = card.approvalId.ifEmpty { key }
                         val attempts = clickCounts[countKey] ?: 0
+                        if (settings.dryRun) {
+                            // 押さずに「押す予定だった」だけ残す。処理済みにはしないので、
+                            // ドライランを切れば同じ承認をそのまま承認できる。
+                            if (plannedLogs.add(countKey)) {
+                                logs += ApprovalLog(
+                                    id = UUID.randomUUID().toString(),
+                                    ts = now,
+                                    label = parsed.label,
+                                    host = parsed.host,
+                                    chat = parsed.chat,
+                                    title = parsed.title,
+                                    action = parsed.action,
+                                    site = parsed.site,
+                                    kind = parsed.kind,
+                                    result = LogResult.PLANNED,
+                                    selected = if (once) "once" else "",
+                                )
+                            }
+                            canClick = false
+                            continue
+                        }
                         if (attempts >= MAX_CLICKS_PER_APPROVAL) {
                             nextWaiting[key] = pendingOf(parsed, card, PolicyReason.RETRY_EXHAUSTED, waiting[key], now)
                             if (!waiting.containsKey(key)) {

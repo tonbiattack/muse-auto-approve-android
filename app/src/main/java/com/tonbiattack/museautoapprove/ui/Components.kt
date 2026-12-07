@@ -35,6 +35,7 @@ import com.tonbiattack.museautoapprove.R
 import com.tonbiattack.museautoapprove.data.AppSettings
 import com.tonbiattack.museautoapprove.data.ApprovalKind
 import com.tonbiattack.museautoapprove.data.LogResult
+import com.tonbiattack.museautoapprove.engine.Patterns
 import com.tonbiattack.museautoapprove.engine.PolicyReason
 
 @Composable
@@ -271,6 +272,7 @@ fun kindText(kind: ApprovalKind): String = stringResource(
 fun resultText(result: LogResult): String = stringResource(
     when (result) {
         LogResult.ALLOWED -> R.string.result_allowed
+        LogResult.PLANNED -> R.string.result_planned
         LogResult.WAITING -> R.string.result_waiting
         LogResult.BLOCKED -> R.string.result_blocked
         LogResult.HANDLED -> R.string.result_handled
@@ -281,6 +283,7 @@ fun resultText(result: LogResult): String = stringResource(
 @Composable
 fun resultContainer(result: LogResult): Color = when (result) {
     LogResult.ALLOWED -> MaterialTheme.colorScheme.primaryContainer
+    LogResult.PLANNED -> MaterialTheme.colorScheme.secondaryContainer
     LogResult.WAITING -> MaterialTheme.colorScheme.tertiaryContainer
     LogResult.BLOCKED -> MaterialTheme.colorScheme.errorContainer
     LogResult.FAILED -> MaterialTheme.colorScheme.errorContainer
@@ -290,10 +293,34 @@ fun resultContainer(result: LogResult): Color = when (result) {
 @Composable
 fun resultContent(result: LogResult): Color = when (result) {
     LogResult.ALLOWED -> MaterialTheme.colorScheme.onPrimaryContainer
+    LogResult.PLANNED -> MaterialTheme.colorScheme.onSecondaryContainer
     LogResult.WAITING -> MaterialTheme.colorScheme.onTertiaryContainer
     LogResult.BLOCKED -> MaterialTheme.colorScheme.onErrorContainer
     LogResult.FAILED -> MaterialTheme.colorScheme.onErrorContainer
     LogResult.HANDLED -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/**
+ * 承認カードの「何が起きるか」を短く言い直す。生の文面より先に読めるようにするため。
+ */
+@Composable
+fun riskText(host: String, action: String, title: String, policy: String, kind: ApprovalKind): String {
+    val headline = title.ifEmpty { action }
+    return if (Patterns.PURCHASE.containsMatchIn(headline)) {
+        stringResource(R.string.risk_purchase)
+    } else if (Patterns.DESTRUCTIVE.containsMatchIn(headline)) {
+        stringResource(R.string.risk_destructive)
+    } else {
+        stringResource(
+            when {
+                kind == ApprovalKind.UNKNOWN -> R.string.risk_unknown
+                kind == ApprovalKind.UPLOAD -> R.string.risk_upload
+                kind == ApprovalKind.ACTION || (policy.isNotEmpty() && host.isEmpty()) -> R.string.risk_action
+                host.isNotEmpty() -> R.string.risk_navigation
+                else -> R.string.risk_unknown
+            },
+        )
+    }
 }
 
 @Composable

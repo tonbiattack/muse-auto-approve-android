@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -43,8 +44,12 @@ import com.tonbiattack.museautoapprove.data.ActionRule
 import com.tonbiattack.museautoapprove.data.AppSettings
 import com.tonbiattack.museautoapprove.data.ApprovalMode
 import com.tonbiattack.museautoapprove.data.ChatRule
+import com.tonbiattack.museautoapprove.data.SettingsBackup
 import com.tonbiattack.museautoapprove.data.SiteRule
 import androidx.compose.material3.HorizontalDivider
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 
 @Composable
 fun SettingsScreen(
@@ -61,6 +66,35 @@ fun SettingsScreen(
     var addChatOpen by rememberSaveable { mutableStateOf(false) }
     var resetOpen by rememberSaveable { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val ok = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(controller.exportSettings().toByteArray())
+            } ?: error("no output stream")
+        }.isSuccess
+        Toast.makeText(
+            context,
+            if (ok) R.string.settings_backup_exported else R.string.settings_backup_export_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = runCatching { readBackupText(context, uri) }.getOrNull()
+        val ok = text != null && controller.importSettings(text)
+        Toast.makeText(
+            context,
+            if (ok) R.string.settings_backup_imported else R.string.settings_backup_import_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
 
     Surface(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -113,6 +147,12 @@ fun SettingsScreen(
                         onCheckedChange = { value -> controller.update { it.copy(openBackground = value) } },
                     )
                     SwitchRow(
+                        title = stringResource(R.string.settings_dry_run),
+                        description = stringResource(R.string.settings_dry_run_desc),
+                        checked = settings.dryRun,
+                        onCheckedChange = { value -> controller.update { it.copy(dryRun = value) } },
+                    )
+                    SwitchRow(
                         title = stringResource(R.string.settings_keep_screen_on),
                         description = stringResource(R.string.settings_keep_screen_on_desc),
                         checked = settings.keepScreenOn,
@@ -126,6 +166,12 @@ fun SettingsScreen(
                             controller.update { it.copy(notifyPending = value) }
                             if (value) onRequestNotifications()
                         },
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_remind),
+                        description = stringResource(R.string.settings_remind_desc),
+                        checked = settings.remindRepeatedly,
+                        onCheckedChange = { value -> controller.update { it.copy(remindRepeatedly = value) } },
                     )
                     SwitchRow(
                         title = stringResource(R.string.settings_notify_completed),
@@ -324,6 +370,24 @@ fun SettingsScreen(
                     }
                     OutlinedButton(onClick = { controller.requestScanNow() }) {
                         Text(stringResource(R.string.settings_diagnostics_rescan))
+                    }
+                }
+            }
+
+            item {
+                SectionCard(title = stringResource(R.string.settings_backup_title)) {
+                    Text(
+                        text = stringResource(R.string.settings_backup_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { exportLauncher.launch("muse-auto-approve-settings.json") }) {
+                            Text(stringResource(R.string.settings_backup_export))
+                        }
+                        OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
+                            Text(stringResource(R.string.settings_backup_import))
+                        }
                     }
                 }
             }
@@ -636,5 +700,23 @@ private fun DiagnosticRow(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(text = value, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/**
+ * バックアップファイルを上限つきで読む。壊れた・巨大なファイルで固まらないように。
+ */
+private fun readBackupText(context: android.content.Context, uri: android.net.Uri): String? {
+    val input = context.contentResolver.openInputStream(uri) ?: return null
+    return input.use { stream ->
+        val buffer = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(8 * 1024)
+        while (buffer.size() <= SettingsBackup.MAX_BYTES) {
+            val read = stream.read(chunk)
+            if (read <= 0) break
+            buffer.write(chunk, 0, read)
+        }
+        if (buffer.size() > SettingsBackup.MAX_BYTES) return null
+        buffer.toString("UTF-8")
     }
 }

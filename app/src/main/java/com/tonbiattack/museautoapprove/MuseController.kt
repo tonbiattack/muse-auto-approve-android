@@ -3,6 +3,8 @@ package com.tonbiattack.museautoapprove
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.webkit.ValueCallback
 import android.webkit.WebView
@@ -23,16 +25,23 @@ import com.tonbiattack.museautoapprove.engine.CardParser
 import com.tonbiattack.museautoapprove.engine.Patterns
 import com.tonbiattack.museautoapprove.engine.PendingApproval
 import com.tonbiattack.museautoapprove.monitor.MonitoringState
+import com.tonbiattack.museautoapprove.notify.MuseTileService
 import com.tonbiattack.museautoapprove.notify.PendingNotifier
 import com.tonbiattack.museautoapprove.web.MuseChromeClient
 import com.tonbiattack.museautoapprove.web.MuseUrlPolicy
 import com.tonbiattack.museautoapprove.web.MuseWebViewClient
 import com.tonbiattack.museautoapprove.web.MuseWebViewFactory
 import com.tonbiattack.museautoapprove.web.WebAppBridge
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.addJsonObject
@@ -91,6 +100,10 @@ class MuseController(private val context: Context) {
     private val worker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "muse-approval") }
     private val json = Json { ignoreUnknownKeys = true }
     private val notifier = PendingNotifier(appContext)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var remindersSent = 0
+    private val reminderRunnable = Runnable { sendReminder() }
 
     /** 同じタスクの同じ結果を短時間に何度も通知しないための記録。 */
     private val notifiedTasks = HashMap<String, Long>()
@@ -109,8 +122,27 @@ class MuseController(private val context: Context) {
     private var notifiedCount = 0
     private var notifiedUrl = ""
 
+    /** WebView ができる前に共有・通知から渡された URL。生成時に開く。 */
+    private var pendingOpenUrl: String? = null
+
     init {
         notifier.ensureChannel()
+        // クイック設定タイルや設定のインポートなど、このインスタンス以外からの変更にも追従する。
+        scope.launch {
+            settings.drop(1).collect { changed -> applyExternalSettings(changed) }
+        }
+    }
+
+    private fun applyExternalSettings(value: AppSettings) {
+        if (!value.enabled || value.emergencyStopped) {
+            engine.clearPending()
+            pending.value = emptyList()
+        }
+        pushConfig()
+        requestScan()
+        refreshMonitoring()
+        updateNotification()
+        MuseTileService.requestRefresh(appContext)
     }
 
     fun createWebView(hostContext: Context): WebView {
@@ -159,7 +191,9 @@ class MuseController(private val context: Context) {
         )
         view.setDownloadListener { _, _, _, _, _ -> messages.tryEmit(R.string.download_blocked) }
         webView = view
-        view.loadUrl(MuseUrlPolicy.HOME_URL)
+        val shared = pendingOpenUrl
+        pendingOpenUrl = null
+        view.loadUrl(shared ?: MuseUrlPolicy.HOME_URL)
         return view
     }
 
@@ -197,12 +231,17 @@ class MuseController(private val context: Context) {
     }
 
     /**
-     * 通知から開くチャット。[url] は JS が報告した検出時の URL で、信頼済みの
-     * Muse オリジンのときだけ読み込む。開けなければ false（通常の起動のまま）。
+     * Muse の URL を開く。共有メニューや通知から渡された URL は、信頼済みの
+     * Muse オリジンのときだけ読み込む。WebView がまだ無ければ、生成時に開く。
+     * 開けない（Muse の URL でない）ときは false。
      */
-    fun openPendingChat(url: String): Boolean {
+    fun openMuseUrl(url: String): Boolean {
         if (!MuseUrlPolicy.isTrusted(url)) return false
-        val view = webView ?: return false
+        val view = webView
+        if (view == null) {
+            pendingOpenUrl = url
+            return true
+        }
         pageError.value = false
         view.loadUrl(url)
         return true
@@ -259,6 +298,8 @@ class MuseController(private val context: Context) {
     }
 
     fun shutdown() {
+        scope.cancel()
+        mainHandler.removeCallbacksAndMessages(null)
         worker.shutdownNow()
         notifier.cancel()
         val view = webView
@@ -282,6 +323,7 @@ class MuseController(private val context: Context) {
         requestScan()
         refreshMonitoring()
         updateNotification()
+        MuseTileService.requestRefresh(appContext)
         if (before.language != after.language) onLanguageChanged?.invoke()
     }
 
@@ -295,11 +337,29 @@ class MuseController(private val context: Context) {
         requestScan()
         refreshMonitoring()
         updateNotification()
+        MuseTileService.requestRefresh(appContext)
         if (before.language != after.language) onLanguageChanged?.invoke()
     }
 
     fun clearHistory() {
         historyRepo.clear()
+    }
+
+    /** 設定のバックアップ（JSON 文字列）。 */
+    fun exportSettings(): String = settingsRepo.exportJson()
+
+    /** 設定の復元。形式が違う・読めないときは false で、今の設定は変えない。 */
+    fun importSettings(text: String): Boolean {
+        val imported = settingsRepo.importJson(text) ?: return false
+        engine.clearPending()
+        pending.value = emptyList()
+        pushConfig()
+        requestScan()
+        refreshMonitoring()
+        updateNotification()
+        MuseTileService.requestRefresh(appContext)
+        if (imported.language != settings.value.language) onLanguageChanged?.invoke()
+        return true
     }
 
     fun allowOnce(item: PendingApproval) {
@@ -552,6 +612,8 @@ class MuseController(private val context: Context) {
     private fun updateNotification() {
         val current = settings.value
         if (!current.notifyPending || foreground) {
+            mainHandler.removeCallbacks(reminderRunnable)
+            remindersSent = 0
             if (notifiedCount != 0 || !current.notifyPending) {
                 notifier.cancel()
                 notifiedCount = 0
@@ -560,11 +622,46 @@ class MuseController(private val context: Context) {
             return
         }
         val count = pending.value.size
+        if (count == 0) {
+            mainHandler.removeCallbacks(reminderRunnable)
+            remindersSent = 0
+        }
         val chatUrl = pending.value.firstOrNull { it.pageUrl.isNotEmpty() }?.pageUrl.orEmpty()
-        if (count == notifiedCount && chatUrl == notifiedUrl) return
-        notifiedCount = count
-        notifiedUrl = chatUrl
-        notifier.update(count, chatUrl.ifEmpty { null })
+        if (count != notifiedCount || chatUrl != notifiedUrl) {
+            // 新しい承認が増えたら、催促の回数は振り出しに戻す。
+            if (count != notifiedCount) remindersSent = 0
+            notifiedCount = count
+            notifiedUrl = chatUrl
+            notifier.update(count, chatUrl.ifEmpty { null })
+        }
+        scheduleReminder(count)
+    }
+
+    /**
+     * 承認待ちを 3 分おきに最大 3 回まで知らせ直す。通知を見落としても、
+     * 気づかないまま数時間放置されるのを減らすためのもの。
+     */
+    private fun scheduleReminder(count: Int) {
+        mainHandler.removeCallbacks(reminderRunnable)
+        val current = settings.value
+        if (count <= 0 || foreground) return
+        if (!current.notifyPending || !current.remindRepeatedly) return
+        if (remindersSent >= MAX_REMINDERS) return
+        mainHandler.postDelayed(reminderRunnable, REMINDER_INTERVAL_MS)
+    }
+
+    private fun sendReminder() {
+        val current = settings.value
+        val count = pending.value.size
+        if (count <= 0 || foreground || !current.notifyPending || !current.remindRepeatedly) {
+            remindersSent = 0
+            return
+        }
+        if (remindersSent >= MAX_REMINDERS) return
+        remindersSent += 1
+        val url = pending.value.firstOrNull { it.pageUrl.isNotEmpty() }?.pageUrl.orEmpty()
+        notifier.update(count, url.ifEmpty { null }, alert = true)
+        scheduleReminder(count)
     }
 
     private fun openExternally(url: String) {
@@ -588,6 +685,10 @@ class MuseController(private val context: Context) {
 
         /** これ未満の中断はバナーで知らせない（一瞬のアプリ切替で騒がない）。 */
         const val MIN_INTERRUPT_MS = 3_000L
+
+        /** 承認待ちの再通知の間隔と回数。 */
+        const val REMINDER_INTERVAL_MS = 3 * 60_000L
+        const val MAX_REMINDERS = 3
     }
 }
 

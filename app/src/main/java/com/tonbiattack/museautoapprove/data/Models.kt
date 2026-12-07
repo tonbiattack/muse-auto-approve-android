@@ -48,9 +48,13 @@ data class AppSettings(
     val enabled: Boolean = false,
     val mode: ApprovalMode = ApprovalMode.TRUSTED,
     val includeActions: Boolean = false,
+    /** 押さずに「押す予定だった」記録だけを残す。信頼ルールを組む間の確認用。 */
+    val dryRun: Boolean = false,
     val preferAlways: Boolean = true,
     val openBackground: Boolean = true,
     val notifyPending: Boolean = true,
+    /** 承認待ちが残っている間、一定間隔で通知し直す。 */
+    val remindRepeatedly: Boolean = true,
     /** 監視中だけ画面を消灯させない。失敗しても既定はオフ。 */
     val keepScreenOn: Boolean = false,
     /** タスク完了の通知。Muse の内部状態に依存する実験的な検出のため既定はオフ。 */
@@ -73,7 +77,15 @@ data class AppSettings(
 enum class ApprovalKind { NAVIGATION, UPLOAD, ACTION, UNKNOWN }
 
 @Serializable
-enum class LogResult { ALLOWED, WAITING, BLOCKED, HANDLED, FAILED }
+enum class LogResult {
+    ALLOWED,
+    /** ドライラン: 条件を満たしたので押す予定だった（実際には押していない）。 */
+    PLANNED,
+    WAITING,
+    BLOCKED,
+    HANDLED,
+    FAILED,
+}
 
 /** 承認履歴の1件。端末内にだけ保存する。 */
 @Serializable
