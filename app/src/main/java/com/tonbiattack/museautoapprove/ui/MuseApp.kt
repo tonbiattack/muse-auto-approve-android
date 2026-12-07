@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.tonbiattack.museautoapprove.ui
 
@@ -14,9 +14,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -31,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -136,7 +141,11 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
         }
     }
 
+    // edge-to-edge では adjustResize が効かないため、IME のインセットでレイアウトを縮める。
+    val imeVisible = WindowInsets.isImeVisible
+
     Scaffold(
+        modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
                 title = {
@@ -196,10 +205,12 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
             )
         },
         bottomBar = {
-            if (screen == Screen.BROWSER) {
+            // キーボード表示中はブラウザのナビゲーションバーを隠し、WebView をキーボードの上まで広げる。
+            if (screen == Screen.BROWSER && !imeVisible) {
                 BrowserBottomBar(controller)
             }
         },
+        contentWindowInsets = if (imeVisible) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Box(
