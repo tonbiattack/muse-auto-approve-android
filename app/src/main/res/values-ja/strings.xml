@@ -63,6 +63,7 @@
     <string name="result_blocked">保留</string>
     <string name="result_handled">処理済み</string>
     <string name="result_failed">失敗</string>
+    <string name="result_planned">承認する予定（ドライラン）</string>
 
     <!-- History -->
     <string name="history_title">履歴</string>
@@ -90,6 +91,10 @@
     <string name="settings_open_background_desc">折りたたまれた承認を1件ずつ展開して内容を読み取ります。</string>
     <string name="settings_keep_screen_on">監視中は画面をオンに保つ</string>
     <string name="settings_keep_screen_on_desc">このアプリが前面にあり自動承認がオンの間だけ、画面を消灯させません。電池を多く消費します。</string>
+    <string name="settings_dry_run">ドライラン（記録のみ）</string>
+    <string name="settings_dry_run_desc">承認する代わりに「承認する予定」として記録します。オフにすると実際に承認します。</string>
+    <string name="settings_remind">承認待ちの通知を繰り返す</string>
+    <string name="settings_remind_desc">承認待ちが残っている間、3分おきに最大3回まで通知し直します。</string>
     <string name="settings_notify">手動承認待ちを通知</string>
     <string name="settings_notify_desc">承認待ちがある間、通知を表示します。</string>
     <string name="settings_notify_completed">タスク完了を通知</string>
@@ -115,6 +120,10 @@
     <string name="settings_emergency_resume">自動承認を再開</string>
     <string name="settings_reset">設定を初期化</string>
     <string name="settings_reset_desc">ルールと設定を削除します。履歴は残ります。</string>
+    <string name="settings_backup_title">バックアップと復元</string>
+    <string name="settings_backup_desc">信頼したサイト・操作・チャットと設定を JSON ファイルに保存します。履歴と Cookie は含みません。</string>
+    <string name="settings_backup_export">設定をエクスポート</string>
+    <string name="settings_backup_import">設定をインポート</string>
     <string name="settings_about_title">このアプリについて</string>
     <string name="settings_about_version">バージョン %1$s</string>
     <string name="settings_about_disclaimer">Muse の非公式クライアントです。Muse とは関係ありません。自己責任で使用してください。</string>
@@ -183,4 +192,25 @@
     <string name="settings_diagnostics_pending">承認待ち</string>
     <string name="settings_diagnostics_reports">受信回数</string>
     <string name="settings_diagnostics_error">最終エラー</string>
-    <string name="settings_diagnostics_rescan">再スキャン</string></resources>
+    <string name="settings_diagnostics_rescan">再スキャン</string>
+
+    <!-- クイック設定タイル -->
+    <string name="tile_label">自動承認</string>
+    <string name="tile_state_off">自動承認はオフです</string>
+    <string name="tile_state_stopped">緊急停止中</string>
+    <string name="tile_state_watching">監視中</string>
+
+    <!-- 催促・ドライラン・バックアップ・リスク -->
+    <string name="notification_reminder_body">まだ %1$d 件の承認待ちです。アプリを開いて確認してください。</string>
+    <string name="banner_dry_run_body">ドライラン中: 承認は記録されますが、クリックはしません。</string>
+    <string name="settings_backup_exported">設定をエクスポートしました</string>
+    <string name="settings_backup_export_failed">設定をエクスポートできませんでした</string>
+    <string name="settings_backup_imported">設定をインポートしました</string>
+    <string name="settings_backup_import_failed">このファイルは設定のバックアップとして読めませんでした</string>
+    <string name="risk_navigation">別のサイトへ移動します</string>
+    <string name="risk_upload">別のサイトへファイルを送ります</string>
+    <string name="risk_action">ツールの操作を実行します</string>
+    <string name="risk_unknown">内容を判別できない要求です</string>
+    <string name="risk_purchase">購入・決済です</string>
+    <string name="risk_destructive">破壊的な変更です</string>
+</resources>

@@ -14,6 +14,7 @@ import com.tonbiattack.museautoapprove.i18n.LocaleHelper
 import com.tonbiattack.museautoapprove.notify.PendingNotifier
 import com.tonbiattack.museautoapprove.ui.MuseApp
 import com.tonbiattack.museautoapprove.ui.MuseTheme
+import com.tonbiattack.museautoapprove.web.MuseUrlPolicy
 
 class MainActivity : ComponentActivity() {
 
@@ -61,20 +62,39 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        openFromNotification(intent)
+        openFromIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        openFromNotification(intent)
+        openFromIntent(intent)
     }
 
-    /** 通知に添えられたチャット URL を開く。信頼済みオリジン以外は無視する。 */
-    private fun openFromNotification(intent: Intent?) {
-        val url = intent?.getStringExtra(PendingNotifier.EXTRA_OPEN_URL) ?: return
+    /**
+     * 通知に添えられたチャット URL、または他アプリの共有メニューから渡された
+     * Muse の URL を開く。信頼済みオリジン以外は無視する。
+     */
+    private fun openFromIntent(intent: Intent?) {
+        if (intent == null) return
+        if (intent.action == Intent.ACTION_SEND) {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            // 画面回転などで同じ Intent が再利用されても二度開かないように消す。
+            intent.removeExtra(Intent.EXTRA_TEXT)
+            val url = firstMuseUrl(text) ?: return
+            controller.openMuseUrl(url)
+            return
+        }
+        val url = intent.getStringExtra(PendingNotifier.EXTRA_OPEN_URL) ?: return
         intent.removeExtra(PendingNotifier.EXTRA_OPEN_URL)
-        controller.openPendingChat(url)
+        controller.openMuseUrl(url)
+    }
+
+    private fun firstMuseUrl(text: String?): String? {
+        if (text.isNullOrBlank()) return null
+        return URL_RE.findAll(text)
+            .map { it.value.trimEnd(')', ']', '>', '.', ',', '。', '、', '"', '\'') }
+            .firstOrNull { MuseUrlPolicy.isTrusted(it) }
     }
 
     override fun onResume() {
@@ -91,5 +111,9 @@ class MainActivity : ComponentActivity() {
         runCatching { unregisterReceiver(screenReceiver) }
         controller.shutdown()
         super.onDestroy()
+    }
+
+    private companion object {
+        val URL_RE = Regex("""https://[^\s<>"']+""", RegexOption.IGNORE_CASE)
     }
 }

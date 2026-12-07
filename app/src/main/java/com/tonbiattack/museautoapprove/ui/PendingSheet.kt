@@ -106,6 +106,11 @@ private fun PendingCard(
                 )
             }
             Text(
+                text = riskText(item.host, item.action, item.title, item.policy, item.kind),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
                 text = reasonText(item.reason),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,

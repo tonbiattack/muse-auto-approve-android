@@ -112,6 +112,14 @@ Settings → "About" links to this README (Japanese / English) and the FAQ.
 
 The app never clicks the same approval twice within 5 seconds, clicks at most one card per scan, waits at least 700 ms between clicks, and caps clicks at 12 per minute. A single approval is clicked at most 3 times before it falls back to manual. Approvals already handled stay handled across app restarts.
 
+### Everyday shortcuts
+
+- **Quick Settings tile**: add the "Muse Auto Approve" tile to Quick Settings to toggle the emergency stop from anywhere. When auto-approval is off, tapping the tile opens the app instead.
+- **Open from the share sheet**: share a muse.ai URL from a browser and pick "Muse Auto Approve" to open it in the app. URLs from other sites are ignored, so external pages are never pulled into the WebView.
+- **Dry run**: turn on "Dry run" in Settings to evaluate rules without clicking anything. Matches are recorded in History as "Planned". Turn it off and approvals that were only planned can still be approved.
+- **Settings backup**: Settings → "Back up settings" exports and imports your trust rules and preferences as a JSON file. It stays on the device and contains no history, cookies or login data.
+- **Risk summary**: pending cards show a short line about what will happen ("Navigate to an external site", "Upload a file"). Purchases and destructive actions come first.
+
 ## Differences from the Chrome extension
 
 | | Chrome extension | This app |
@@ -156,6 +164,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 ### Notifications
 
 - **Pending manual approvals**: a notification while approvals are waiting (with a count). Tapping it opens the app and, when the approval was found on a trusted muse.ai URL, navigates to that chat.
+- **Repeated reminders**: while approvals are still waiting, the notification repeats up to 3 times, every 3 minutes (turn off "Repeat pending reminders" in Settings). It stays quiet while the app is in the foreground. On some devices the OS freezes backgrounded apps, which can delay the reminder (seen on a Reno7 A / ColorOS: the timer stops and the reminder appears when the app runs again).
 - **Task completed / failed**: when enabled in Settings. This is experimental and detects Muse's task state from the page's react-query cache, so it may not fire for every task. The same task/result is not notified twice within 30 minutes.
 - You cannot approve from the notification. Approvals always happen inside the app.
 

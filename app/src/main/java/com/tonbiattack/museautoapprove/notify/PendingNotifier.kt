@@ -46,29 +46,28 @@ class PendingNotifier(private val context: Context) {
 
     // canNotify() で通知の有効性と POST_NOTIFICATIONS を確認済み。Lint はヘルパー越しの判定を追えない。
     @SuppressLint("MissingPermission")
-    fun update(count: Int, url: String? = null) {
+    fun update(count: Int, url: String? = null, alert: Boolean = false) {
         if (count <= 0) {
             cancel()
             return
         }
         if (!canNotify()) return
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val text = when {
+            alert -> context.getString(R.string.notification_reminder_body, count)
+            url.isNullOrBlank() -> context.getString(R.string.notification_body)
+            else -> context.getString(R.string.notification_body_with_chat)
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_approve)
             .setContentTitle(context.getString(R.string.notification_title, count))
-            .setContentText(
-                if (url.isNullOrBlank()) {
-                    context.getString(R.string.notification_body)
-                } else {
-                    context.getString(R.string.notification_body_with_chat)
-                },
-            )
+            .setContentText(text)
             .setContentIntent(openAppIntent(PENDING_REQUEST, url))
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(!alert)
             .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(if (alert) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .build()
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
+        if (alert) builder.setVibrate(longArrayOf(0, 250, 150, 250))
+        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, builder.build()) }
     }
 
     /**

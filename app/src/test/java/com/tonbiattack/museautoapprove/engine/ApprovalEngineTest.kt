@@ -58,6 +58,29 @@ class ApprovalEngineTest {
     }
 
     @Test
+    fun dry_run_records_the_plan_without_clicking_or_marking_it_handled() {
+        val engine = ApprovalEngine()
+        val dry = all.copy(dryRun = true)
+
+        val planned = engine.evaluate(listOf(card("Open example.com?", approvalId = "abc")), dry, now = 100_000L)
+
+        assertTrue(planned.clicks.isEmpty())
+        assertEquals(1, planned.logs.size)
+        assertEquals(LogResult.PLANNED, planned.logs.single().result)
+        assertTrue(planned.pending.isEmpty())
+
+        // 同じカードをもう一度評価しても、記録は増えない。
+        val again = engine.evaluate(listOf(card("Open example.com?", approvalId = "abc")), dry, now = 200_000L)
+        assertTrue(again.logs.isEmpty())
+        assertTrue(again.clicks.isEmpty())
+
+        // ドライランを切れば、処理済みになっていないので普通に承認できる。
+        val real = engine.evaluate(listOf(card("Open example.com?", approvalId = "abc")), all, now = 300_000L)
+        assertEquals(1, real.clicks.size)
+        assertEquals(LogResult.ALLOWED, real.logs.single().result)
+    }
+
+    @Test
     fun preview_cards_are_ignored_when_opening_is_disabled() {
         val outcome = ApprovalEngine().evaluate(
             listOf(card("Open example.com?", token = 7, preview = true)),
