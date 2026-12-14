@@ -42,6 +42,7 @@ This is the Android port of the desktop Chrome extension [muse-auto-approve](htt
 - Approval history on the device (up to 200 entries), a manual-approval list, and a notification
 - Task-completed / task-failed notifications (opt-in, experimental)
 - Tells you when monitoring stopped while the screen was off or the app was in the background
+- Detects pending approvals in the official Muse app and notifies you (experimental; never taps)
 - Japanese and English UI
 
 ## What it does not do (by design)
@@ -51,6 +52,21 @@ This is the Android port of the desktop Chrome extension [muse-auto-approve](htt
 - Unknown approval cards always stay manual. Purchases, destructive actions and unknown cards are never auto-approved, even in a trusted chat or with "Allow all".
 - Downloads, pop-up windows and sites other than Muse are not handled in-app (they are handed to an external browser or blocked).
 - It does not replace Muse's UI; it only displays the site in a WebView.
+- Official Muse integration is **detection and notification only**. It never taps Allow or Deny in the official app.
+
+## Official Muse app integration (experimental)
+
+An AccessibilityService reads the official Muse app (`com.facebook.aura`) and notifies you only when an approval looks pending. **It never taps Allow or Deny.**
+
+1. In the app, open Settings → "Official Muse app (experimental)" and turn it on.
+2. Follow the prompt to device settings and enable "Muse approval watcher".
+3. When the official app shows a pending approval, you get a notification. Tapping it opens the official app.
+
+- Screen reading is limited to the official Muse app. Text is never stored or sent.
+- This is independent of the WebView login and auto-approval. The existing WebView mode keeps working.
+- The official approval card has not been verified while signed in. Whether it is detected on a real approval screen is unverified. If detection fails, you simply get no notification; the official app is unaffected.
+- On 2026-12-14, on an OPPO A201OP (Android 12), the service was enabled and the official app's sign-in screen produced no false notification. The approval card itself remains unverified.
+- Purchases, payments, deletes and other important actions stay manual in the official app.
 
 ## Install
 
@@ -178,6 +194,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 - **Verification covers an emulator and an OPPO device (Android 16).** Launching, showing muse.ai, detecting an approval card, manual/auto approval, trust settings, history, Japanese UI, and recovery after screen-off were checked. Besides **test cards that mimic Muse's DOM**, auto-approval was also confirmed **against the real Muse approval flow on 2026-12-04** (the exact device and approval kind were not recorded). Changes to Muse's page structure or card DOM can break auto-approval (manual approval keeps working).
 - **On some devices the Muse screen is blank.** The WebView reports the CSS viewport height as 0, collapsing Muse's `h-dvh` layout (Chrome renders it correctly). From v0.1.2 the app detects this and supplies the measured height ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). Devices where the correction does not apply may still show a blank page.
 - **It stops while the screen is off or the app is backgrounded.** See above.
+- **Official Muse integration is detection-only.** Detection on a real approval card is unverified, and it never clicks. It runs only while the user has enabled the AccessibilityService.
 - Downloads, pop-ups and `target="_blank"` links do not open in the app.
 - Clearing the WebView's cookies requires signing in again. Uninstalling the app also clears settings and history.
 - Muse's UI can change. The card detection relies on selectors such as `data-testid="hatch-inline-approval-card"`.
@@ -187,6 +204,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 - All decisions happen on the device. Nothing is sent to external servers or paid APIs.
 - Settings and history are stored only in the app's local storage (SharedPreferences).
 - The WebView only opens `muse.ai` and its subdomains over HTTPS; everything else is handed to an external browser. The exception is the authentication domains used while signing in (`facebook.com`, `meta.com`, `messenger.com`, `appleid.apple.com`, `accounts.google.com` and their subdomains, HTTPS only), which are opened in the WebView so the login can finish. Those pages are not treated as trusted: approval scanning and auto-approval never run on them.
+- The official-integration AccessibilityService reads only `com.facebook.aura`. Text used for detection is neither stored nor sent and never appears in a notification.
 
 ## Development
 

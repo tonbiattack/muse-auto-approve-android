@@ -62,6 +62,11 @@ data class AppSettings(
     /** タスク失敗の通知。同上。 */
     val notifyFailed: Boolean = false,
     val language: String = "auto",
+    /**
+     * 公式Museアプリ（com.facebook.aura）の画面をAccessibilityServiceで読み取り、
+     * 承認待ちを通知する。承認ボタンは押さない。既定はオフ。
+     */
+    val officialDetectionEnabled: Boolean = false,
     val emergencyStopped: Boolean = false,
     val riskAccepted: Boolean = false,
     val trustedSites: List<SiteRule> = emptyList(),

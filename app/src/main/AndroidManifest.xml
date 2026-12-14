@@ -41,5 +41,22 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+
+        <!--
+          公式Museアプリの承認待ちを検出して通知する。クリックは行わない。
+          読み取り対象は accessibility-service の packageNames で公式アプリだけに限定する。
+        -->
+        <service
+            android:name=".accessibility.MuseAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/muse_accessibility_service" />
+        </service>
     </application>
 </manifest>
