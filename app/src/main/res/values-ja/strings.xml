@@ -114,6 +114,15 @@
     <string name="settings_language_auto">システム</string>
     <string name="settings_language_ja">日本語</string>
     <string name="settings_language_en">English</string>
+    <string name="settings_official_title">公式Museアプリ連携（試験的）</string>
+    <string name="settings_official_switch">公式アプリの承認待ちを通知</string>
+    <string name="settings_official_desc">公式Museアプリの画面だけを読み取り、承認待ちらしい表示を見つけたときに通知します。許可・拒否は押しません。</string>
+    <string name="settings_official_status_on">アクセシビリティサービス: 有効</string>
+    <string name="settings_official_status_off">アクセシビリティサービス: 無効</string>
+    <string name="settings_official_open_settings">端末の設定を開く</string>
+    <string name="settings_official_dialog_title">公式Museアプリの検出を有効にしますか？</string>
+    <string name="settings_official_dialog_body">端末の設定で「Muse承認の見守り」を有効にしてください。画面の読み取りは公式Museアプリ（com.facebook.aura）だけに限定され、内容は保存・送信しません。許可・拒否は自動で押しません。</string>
+    <string name="settings_official_dialog_confirm">有効にする</string>
     <string name="settings_danger_title">停止</string>
     <string name="settings_emergency_desc">緊急停止は、再開するまですべての自動承認を止めます。</string>
     <string name="settings_emergency_stop">緊急停止</string>
@@ -182,6 +191,11 @@
     <string name="notification_task_failed_title">タスクが失敗しました</string>
     <string name="notification_task_body">チャット: %1$s</string>
     <string name="notification_task_unknown_chat">Muse</string>
+    <string name="notification_official_channel_name">公式Museの承認待ち</string>
+    <string name="notification_official_channel_description">公式Museアプリが承認待ちのときに通知します</string>
+    <string name="notification_official_title">Museが承認待ちかもしれません</string>
+    <string name="notification_official_body">公式Museアプリを開いて確認してください。このアプリは自動で承認しません。</string>
+    <string name="notification_official_settings">設定</string>
     <string name="settings_diagnostics_title">診断情報</string>
     <string name="settings_diagnostics_desc">承認カードが出ないときに、検出が動いているかを切り分けるための情報です。ページの本文やチャット名は記録しません。</string>
     <string name="settings_diagnostics_last">最終受信</string>
@@ -199,6 +213,8 @@
     <string name="tile_state_off">自動承認はオフです</string>
     <string name="tile_state_stopped">緊急停止中</string>
     <string name="tile_state_watching">監視中</string>
+    <string name="accessibility_service_label">Muse承認の見守り</string>
+    <string name="accessibility_service_description">公式Museアプリの承認待ちを検出して通知します。許可・拒否は押しません。</string>
 
     <!-- 催促・ドライラン・バックアップ・リスク -->
     <string name="notification_reminder_body">まだ %1$d 件の承認待ちです。アプリを開いて確認してください。</string>

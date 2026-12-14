@@ -1,5 +1,8 @@
 package com.tonbiattack.museautoapprove.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,9 +39,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.tonbiattack.museautoapprove.BuildConfig
 import com.tonbiattack.museautoapprove.MuseController
 import com.tonbiattack.museautoapprove.R
+import com.tonbiattack.museautoapprove.accessibility.OfficialAccessibilityStatus
 import com.tonbiattack.museautoapprove.core.Hosts
 import com.tonbiattack.museautoapprove.data.ActionRule
 import com.tonbiattack.museautoapprove.data.AppSettings
@@ -49,6 +55,7 @@ import com.tonbiattack.museautoapprove.data.SiteRule
 import androidx.compose.material3.HorizontalDivider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.widget.Toast
 
 @Composable
@@ -65,9 +72,25 @@ fun SettingsScreen(
     var addSiteOpen by rememberSaveable { mutableStateOf(false) }
     var addChatOpen by rememberSaveable { mutableStateOf(false) }
     var resetOpen by rememberSaveable { mutableStateOf(false) }
+    var officialDialogOpen by rememberSaveable { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val context = LocalContext.current
+    var officialServiceEnabled by remember {
+        mutableStateOf(OfficialAccessibilityStatus.isEnabled(context))
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        officialServiceEnabled = OfficialAccessibilityStatus.isEnabled(context)
+    }
+    // 通知権限の結果を待ってから端末のユーザー補助設定を開く。権限ダイアログと
+    // 設定画面が重ならないようにするため、確認ダイアログから直接は開かない。
+    val officialNotificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        if (!officialServiceEnabled) {
+            OfficialAccessibilityStatus.openSettings(context)
+        }
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
@@ -305,6 +328,43 @@ fun SettingsScreen(
             }
 
             item {
+                SectionCard(title = stringResource(R.string.settings_official_title)) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_official_switch),
+                        description = stringResource(R.string.settings_official_desc),
+                        checked = settings.officialDetectionEnabled,
+                        onCheckedChange = { value ->
+                            if (value) {
+                                officialDialogOpen = true
+                            } else {
+                                controller.update { it.copy(officialDetectionEnabled = false) }
+                                com.tonbiattack.museautoapprove.notify.OfficialNotifier(context).cancel()
+                            }
+                        },
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = stringResource(
+                            if (officialServiceEnabled) {
+                                R.string.settings_official_status_on
+                            } else {
+                                R.string.settings_official_status_off
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (officialServiceEnabled) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
+                    TextButton(onClick = { OfficialAccessibilityStatus.openSettings(context) }) {
+                        Text(stringResource(R.string.settings_official_open_settings))
+                    }
+                }
+            }
+
+            item {
                 SectionCard(title = stringResource(R.string.settings_danger_title)) {
                     Text(
                         text = stringResource(R.string.settings_emergency_desc),
@@ -457,6 +517,29 @@ fun SettingsScreen(
                 addChatOpen = false
             },
             onDismiss = { addChatOpen = false },
+        )
+    }
+
+    if (officialDialogOpen) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_official_dialog_title),
+            message = stringResource(R.string.settings_official_dialog_body),
+            confirmLabel = stringResource(R.string.settings_official_dialog_confirm),
+            onConfirm = {
+                controller.update { it.copy(officialDetectionEnabled = true) }
+                officialDialogOpen = false
+                val needsNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                if (needsNotificationPermission) {
+                    officialNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else if (!officialServiceEnabled) {
+                    OfficialAccessibilityStatus.openSettings(context)
+                }
+            },
+            onDismiss = { officialDialogOpen = false },
         )
     }
 
