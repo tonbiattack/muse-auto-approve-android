@@ -150,6 +150,7 @@
     <string name="settings_about_license">MIT 授權</string>
     <string name="settings_about_readme_ja">README（日文）</string>
     <string name="settings_about_readme_en">README（英文）</string>
+    <string name="settings_about_readme_zh_tw">README（繁體中文）</string>
     <string name="settings_about_faq">常見問題</string>
     <string name="settings_reset_dialog_title">重設設定？</string>
     <string name="settings_reset_dialog_body">信任的網站、聊天、操作和偏好設定將被刪除。</string>

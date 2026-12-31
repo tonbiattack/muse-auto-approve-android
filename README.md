@@ -1,5 +1,7 @@
 # Muse Auto Approve for Android
 
+[日本語](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md)
+
 Muse ([muse.ai](https://muse.ai/)) の非公式 Android クライアントです。Muse が表示する承認カードのうち、**あなたが明示的に許可した低リスクの操作だけ**を自動で承認します。
 
 デスクトップ向け Chrome 拡張 [muse-auto-approve](https://github.com/tonbiattack/muse-auto-approve) の Android 版で、同じ判定規則を Kotlin に移植しています。
@@ -43,7 +45,7 @@ Muse ([muse.ai](https://muse.ai/)) の非公式 Android クライアントです
 - タスク完了・失敗の通知（設定でオン、実験的）
 - 画面消灯・バックグラウンドで監視が止まったことを、戻ったときに表示
 - 公式Museアプリの承認待ちを検出して通知（試験的、自動クリックなし）
-- 日本語 / 英語 UI
+- 日本語 / 英語 / 繁體中文 UI
 
 ## できないこと（設計上の制限）
 
@@ -116,7 +118,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
    「このサイトを信頼」「この操作を信頼」「チャットを信頼」を選びます。次回から同じ相手は自動で承認されます。
 6. 何かおかしいと感じたら、画面上部のステータスを押すか設定の「緊急停止」で、すべての自動承認を即座に止められます。
 
-アプリ内の 設定 →「このアプリについて」から、この README（日本語 / English）と FAQ を開けます。
+アプリ内の 設定 →「このアプリについて」から、この README（日本語 / English / 繁體中文）と FAQ を開けます。
 
 ### 承認のルール
 
@@ -228,7 +230,7 @@ app/src/main/
 │   ├── web/                     # WebView、ブリッジ、URL ポリシー
 │   ├── notify/                  # 手動承認待ちの通知
 │   └── ui/                      # Compose の画面
-└── res/                         # 文字列（en / ja）、テーマ、アイコン
+└── res/                         # 文字列（en / ja / zh-TW）、テーマ、アイコン
 ```
 
 ```bash

@@ -502,9 +502,19 @@ fun SettingsScreen(
                         },
                     )
                     LinkRow(
+                        label = stringResource(R.string.settings_about_readme_zh_tw),
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://github.com/tonbiattack/muse-auto-approve-android/blob/main/README.zh-TW.md") }
+                        },
+                    )
+                    LinkRow(
                         label = stringResource(R.string.settings_about_faq),
                         onClick = {
-                            val page = if (java.util.Locale.getDefault().language == "ja") "README.md" else "README.en.md"
+                            val page = when (java.util.Locale.getDefault().language) {
+                                "ja" -> "README.md"
+                                "zh" -> "README.zh-TW.md"
+                                else -> "README.en.md"
+                            }
                             runCatching { uriHandler.openUri("https://github.com/tonbiattack/muse-auto-approve-android/blob/main/$page#faq") }
                         },
                     )

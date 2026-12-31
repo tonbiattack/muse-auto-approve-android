@@ -150,6 +150,7 @@
     <string name="settings_about_license">MIT ライセンス</string>
     <string name="settings_about_readme_ja">README（日本語）</string>
     <string name="settings_about_readme_en">README（English）</string>
+    <string name="settings_about_readme_zh_tw">README（繁體中文）</string>
     <string name="settings_about_faq">よくある質問（FAQ）</string>
     <string name="settings_reset_dialog_title">設定を初期化しますか？</string>
     <string name="settings_reset_dialog_body">信頼したサイト・チャット・操作と設定を削除します。</string>

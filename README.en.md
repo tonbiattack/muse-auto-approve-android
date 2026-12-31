@@ -1,5 +1,7 @@
 # Muse Auto Approve for Android
 
+[日本語](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md)
+
 An unofficial Android client for [Muse](https://muse.ai/). It automatically approves only the low-risk approval cards you have explicitly trusted, and leaves everything else for you to review.
 
 This is the Android port of the desktop Chrome extension [muse-auto-approve](https://github.com/tonbiattack/muse-auto-approve), with the same decision rules reimplemented in Kotlin.
@@ -43,7 +45,7 @@ This is the Android port of the desktop Chrome extension [muse-auto-approve](htt
 - Task-completed / task-failed notifications (opt-in, experimental)
 - Tells you when monitoring stopped while the screen was off or the app was in the background
 - Detects pending approvals in the official Muse app and notifies you (experimental; never taps)
-- Japanese and English UI
+- Japanese, English and Traditional Chinese UI
 
 ## What it does not do (by design)
 
@@ -115,7 +117,7 @@ Pushing a `v*` tag makes `.github/workflows/release.yml` build a signed APK and 
 5. When an approval card appears, review it yourself first. If you want to trust it, use the pending list at the bottom: "Trust this site", "Trust this action" or "Trust this chat". The next one from the same source is approved automatically.
 6. If anything looks wrong, tap the status chip at the top or use "Emergency stop" in Settings to stop all auto-approval immediately.
 
-Settings → "About" links to this README (Japanese / English) and the FAQ.
+Settings → "About" links to this README (Japanese / English / Traditional Chinese) and the FAQ.
 
 ### Approval rules
 
@@ -227,7 +229,7 @@ app/src/main/
 │   ├── web/                     # WebView, bridge, URL policy
 │   ├── notify/                  # pending-approval notifications
 │   └── ui/                      # Compose screens
-└── res/                         # strings (en / ja), theme, icons
+└── res/                         # strings (en / ja / zh-TW), theme, icons
 ```
 
 ```bash
