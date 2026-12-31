@@ -12,24 +12,29 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +45,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tonbiattack.museautoapprove.MuseController
 import com.tonbiattack.museautoapprove.R
 import com.tonbiattack.museautoapprove.data.ApprovalKind
+import com.tonbiattack.museautoapprove.data.AppSettings
 import kotlinx.coroutines.flow.collect
 
 private enum class Screen { BROWSER, SETTINGS, HISTORY }
@@ -147,68 +152,27 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
     Scaffold(
         modifier = Modifier.imePadding(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(
-                            when (screen) {
-                                Screen.BROWSER -> R.string.app_name
-                                Screen.SETTINGS -> R.string.settings_title
-                                Screen.HISTORY -> R.string.history_title
-                            },
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
-                navigationIcon = {
-                    if (screen != Screen.BROWSER) {
-                        IconButton(onClick = { screen = Screen.BROWSER }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
+            MuseTopBar(
+                screen = screen,
+                settings = settings,
+                pendingCount = pending.size,
+                onStatusClick = {
+                    when {
+                        settings.emergencyStopped -> showEmergencyResumeDialog = true
+                        settings.enabled -> showStopDialog = true
+                        settings.riskAccepted -> enableAutoApprove()
+                        else -> showEnableDialog = true
                     }
                 },
-                actions = {
-                    StatusChip(
-                        settings = settings,
-                        onClick = {
-                            when {
-                                settings.emergencyStopped -> showEmergencyResumeDialog = true
-                                settings.enabled -> showStopDialog = true
-                                settings.riskAccepted -> enableAutoApprove()
-                                else -> showEnableDialog = true
-                            }
-                        },
-                    )
-                    PendingBadgeButton(
-                        count = pending.size,
-                        contentDescription = stringResource(R.string.pending_sheet_title, pending.size),
-                        onClick = { showPending = true },
-                    )
-                    IconButton(onClick = { screen = Screen.HISTORY }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.List,
-                            contentDescription = stringResource(R.string.history_title),
-                        )
-                    }
-                    IconButton(onClick = { screen = Screen.SETTINGS }) {
-                        Icon(
-                            Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.settings_title),
-                        )
-                    }
-                },
+                onPendingClick = { showPending = true },
+                onHistory = { screen = Screen.HISTORY },
+                onSettings = { screen = Screen.SETTINGS },
+                onBackToBrowser = { screen = Screen.BROWSER },
+                onBack = controller::goBack,
+                onForward = controller::goForward,
+                onHome = controller::goHome,
+                onReload = controller::reload,
             )
-        },
-        bottomBar = {
-            // キーボード表示中はブラウザのナビゲーションバーを隠し、WebView をキーボードの上まで広げる。
-            if (screen == Screen.BROWSER && !imeVisible) {
-                BrowserBottomBar(controller)
-            }
         },
         contentWindowInsets = if (imeVisible) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -341,39 +305,133 @@ fun MuseApp(controller: MuseController, onExit: () -> Unit) {
 }
 
 @Composable
-private fun BrowserBottomBar(controller: MuseController) {
-    Surface(tonalElevation = 3.dp) {
+private fun MuseTopBar(
+    screen: Screen,
+    settings: AppSettings,
+    pendingCount: Int,
+    onStatusClick: () -> Unit,
+    onPendingClick: () -> Unit,
+    onHistory: () -> Unit,
+    onSettings: () -> Unit,
+    onBackToBrowser: () -> Unit,
+    onBack: () -> Unit,
+    onForward: () -> Unit,
+    onHome: () -> Unit,
+    onReload: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .statusBarsPadding()
+                .height(48.dp)
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { controller.goBack() }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
+            if (screen == Screen.BROWSER) {
+                StatusChip(settings = settings, onClick = onStatusClick)
+                Spacer(modifier = Modifier.weight(1f))
+                PendingBadgeButton(
+                    count = pendingCount,
+                    contentDescription = stringResource(R.string.pending_sheet_title, pendingCount),
+                    onClick = onPendingClick,
                 )
-            }
-            IconButton(onClick = { controller.goForward() }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.action_forward),
+                IconButton(onClick = onHistory) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.List,
+                        contentDescription = stringResource(R.string.history_title),
+                    )
+                }
+                IconButton(onClick = onSettings) {
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings_title),
+                    )
+                }
+                BrowserOverflowMenu(
+                    onBack = onBack,
+                    onForward = onForward,
+                    onHome = onHome,
+                    onReload = onReload,
                 )
-            }
-            IconButton(onClick = { controller.goHome() }) {
-                Icon(
-                    Icons.Filled.Home,
-                    contentDescription = stringResource(R.string.action_home),
+            } else {
+                IconButton(onClick = onBackToBrowser) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        if (screen == Screen.SETTINGS) R.string.settings_title else R.string.history_title,
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                Spacer(modifier = Modifier.width(8.dp))
             }
-            IconButton(onClick = { controller.reload() }) {
-                Icon(
-                    Icons.Filled.Refresh,
-                    contentDescription = stringResource(R.string.action_reload),
-                )
-            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserOverflowMenu(
+    onBack: () -> Unit,
+    onForward: () -> Unit,
+    onHome: () -> Unit,
+    onReload: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.action_more),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_back)) },
+                leadingIcon = {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onBack()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_forward)) },
+                leadingIcon = {
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onForward()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_home)) },
+                leadingIcon = {
+                    Icon(Icons.Filled.Home, contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onHome()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_reload)) },
+                leadingIcon = {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onReload()
+                },
+            )
         }
     }
 }

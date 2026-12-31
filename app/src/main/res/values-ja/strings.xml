@@ -24,6 +24,7 @@
     <string name="action_reload">再読み込み</string>
     <string name="action_delete">削除</string>
     <string name="action_cancel">キャンセル</string>
+    <string name="action_more">ブラウザ操作</string>
     <string name="action_add">追加</string>
     <string name="label_unknown">不明な要求</string>
     <string name="upload_to">%1$s へのアップロード</string>

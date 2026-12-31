@@ -24,6 +24,7 @@
     <string name="action_reload">Reload</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_more">Browser controls</string>
     <string name="action_add">Add</string>
     <string name="label_unknown">Unknown request</string>
     <string name="upload_to">Upload to %1$s</string>
