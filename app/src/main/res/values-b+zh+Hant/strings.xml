@@ -128,6 +128,11 @@
     <string name="settings_official_dialog_title">開啟官方 Muse 偵測？</string>
     <string name="settings_official_dialog_body">請在無障礙設定中啟用「Muse 核准監控」。畫面讀取僅限官方 Muse App（com.facebook.aura），文字不會儲存或傳送，也永遠不會自動點選允許或拒絕。</string>
     <string name="settings_official_dialog_confirm">開啟</string>
+    <string name="settings_account_title">帳號</string>
+    <string name="settings_sign_out">登出</string>
+    <string name="settings_sign_out_desc">在此 App 中登出 Muse，或切換到其他帳號。設定與信任規則會保留。</string>
+    <string name="settings_sign_out_dialog_title">要登出嗎？</string>
+    <string name="settings_sign_out_dialog_body">這會清除此 App 內的登入 Cookie 與網站資料。設定、信任規則與歷史紀錄會保留。你需要重新登入。</string>
     <string name="settings_danger_title">停止</string>
     <string name="settings_emergency_desc">緊急停止會停用所有自動核准，直到你恢復為止。</string>
     <string name="settings_emergency_stop">緊急停止</string>

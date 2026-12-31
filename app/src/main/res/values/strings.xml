@@ -128,6 +128,11 @@
     <string name="settings_official_dialog_title">Turn on official Muse detection?</string>
     <string name="settings_official_dialog_body">Enable “Muse approval watcher” in Accessibility settings. Screen reading is limited to the official Muse app (com.facebook.aura); text is never stored or sent. Allow and Deny are never tapped automatically.</string>
     <string name="settings_official_dialog_confirm">Turn on</string>
+    <string name="settings_account_title">Account</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_out_desc">Sign out of Muse in this app, or switch to another account. Settings and trust rules are kept.</string>
+    <string name="settings_sign_out_dialog_title">Sign out?</string>
+    <string name="settings_sign_out_dialog_body">This clears the sign-in cookies and site data in this app. Your settings, trust rules and history are kept. You will need to sign in again.</string>
     <string name="settings_danger_title">Stop</string>
     <string name="settings_emergency_desc">Emergency stop disables every automatic approval until you resume.</string>
     <string name="settings_emergency_stop">Emergency stop</string>

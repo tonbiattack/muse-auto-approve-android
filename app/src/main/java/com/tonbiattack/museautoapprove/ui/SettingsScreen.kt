@@ -69,12 +69,14 @@ fun SettingsScreen(
     onEmergencyStop: () -> Unit,
     onEmergencyResume: () -> Unit,
     onRequestNotifications: () -> Unit,
+    onSignOut: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var addSiteOpen by rememberSaveable { mutableStateOf(false) }
     var addChatOpen by rememberSaveable { mutableStateOf(false) }
     var resetOpen by rememberSaveable { mutableStateOf(false) }
+    var signOutOpen by rememberSaveable { mutableStateOf(false) }
     var officialDialogOpen by rememberSaveable { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -332,6 +334,19 @@ fun SettingsScreen(
             }
 
             item {
+                SectionCard(title = stringResource(R.string.settings_account_title)) {
+                    Text(
+                        text = stringResource(R.string.settings_sign_out_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { signOutOpen = true }) {
+                        Text(stringResource(R.string.settings_sign_out))
+                    }
+                }
+            }
+
+            item {
                 SectionCard(title = stringResource(R.string.settings_official_title)) {
                     SwitchRow(
                         title = stringResource(R.string.settings_official_switch),
@@ -544,6 +559,20 @@ fun SettingsScreen(
                 }
             },
             onDismiss = { officialDialogOpen = false },
+        )
+    }
+
+    if (signOutOpen) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_sign_out_dialog_title),
+            message = stringResource(R.string.settings_sign_out_dialog_body),
+            confirmLabel = stringResource(R.string.settings_sign_out),
+            destructive = true,
+            onConfirm = {
+                signOutOpen = false
+                onSignOut()
+            },
+            onDismiss = { signOutOpen = false },
         )
     }
 

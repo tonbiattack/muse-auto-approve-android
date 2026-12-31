@@ -6,7 +6,9 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.webkit.CookieManager
 import android.webkit.ValueCallback
+import android.webkit.WebStorage
 import android.webkit.WebView
 import com.tonbiattack.museautoapprove.core.Hosts
 import com.tonbiattack.museautoapprove.data.ActionRule
@@ -220,6 +222,31 @@ class MuseController(private val context: Context) {
     fun goHome() {
         pageError.value = false
         webView?.loadUrl(MuseUrlPolicy.HOME_URL)
+    }
+
+    /**
+     * サインアウト。WebView の Cookie とサイトデータをすべて消してホームへ戻る。
+     * 設定・信頼ルール・履歴は消さない。承認ロジックには触れない。
+     */
+    fun signOut() {
+        trustedPage = false
+        engine.reset()
+        pending.value = emptyList()
+        updateNotification()
+        val view = webView
+        view?.stopLoading()
+        WebStorage.getInstance().deleteAllData()
+        CookieManager.getInstance().removeAllCookies {
+            CookieManager.getInstance().flush()
+            mainHandler.post {
+                view?.clearCache(true)
+                view?.clearHistory()
+                view?.clearFormData()
+                pageError.value = false
+                loading.value = true
+                view?.loadUrl(MuseUrlPolicy.HOME_URL)
+            }
+        }
     }
 
     fun setForeground(value: Boolean) {

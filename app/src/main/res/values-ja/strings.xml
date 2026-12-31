@@ -128,6 +128,11 @@
     <string name="settings_official_dialog_title">公式Museアプリの検出を有効にしますか？</string>
     <string name="settings_official_dialog_body">端末の設定で「Muse承認の見守り」を有効にしてください。画面の読み取りは公式Museアプリ（com.facebook.aura）だけに限定され、内容は保存・送信しません。許可・拒否は自動で押しません。</string>
     <string name="settings_official_dialog_confirm">有効にする</string>
+    <string name="settings_account_title">アカウント</string>
+    <string name="settings_sign_out">サインアウト</string>
+    <string name="settings_sign_out_desc">このアプリで Muse からサインアウトします。別のアカウントへの切り替えにも使えます。設定と信頼ルールは保持されます。</string>
+    <string name="settings_sign_out_dialog_title">サインアウトしますか？</string>
+    <string name="settings_sign_out_dialog_body">このアプリ内のサインイン Cookie とサイトデータを消去します。設定・信頼ルール・履歴は保持されます。再度サインインが必要です。</string>
     <string name="settings_danger_title">停止</string>
     <string name="settings_emergency_desc">緊急停止は、再開するまですべての自動承認を止めます。</string>
     <string name="settings_emergency_stop">緊急停止</string>
