@@ -41,6 +41,12 @@ class ApprovalEngine(
     private val plannedLogs = HashSet<String>()
     private var lastClickAt = 0L
 
+    /** review 行の展開試行回数。開けない行を押し続けないための上限用。 */
+    private val expandAttempts = HashMap<String, Int>()
+
+    /** review 行を最後に展開した時刻。ページが遅いときに試行を使い切らないための間隔用。 */
+    private val expandLastAttemptAt = HashMap<String, Long>()
+
     init {
         // プロセスが再生成されても、直前に押した承認を再度押さないようにする。
         handledIds.putAll(initialHandled)
@@ -67,6 +73,8 @@ class ApprovalEngine(
             waiting.clear()
             allowOnceKeys.clear()
             plannedLogs.clear()
+            expandAttempts.clear()
+            expandLastAttemptAt.clear()
             lastClickAt = 0L
         }
     }
@@ -92,6 +100,7 @@ class ApprovalEngine(
             var expandToken: Int? = null
             val nextWaiting = LinkedHashMap<String, PendingApproval>()
             val seen = HashSet<String>()
+            val seenExpandKeys = HashSet<String>()
 
             for (card in cards) {
                 val parsed = CardParser.parse(card.text, card.heading, card.policy, card.site)
@@ -101,6 +110,51 @@ class ApprovalEngine(
                 if (recentlyHandled(card, key, now)) continue
 
                 val once = allowOnceKeys.contains(key)
+                if (card.preview && card.surface == "review") {
+                    // 畳まれた「需要檢閱」行は、開いて中身を読むまで政策判定の
+                    // 材料が揃わない（行の文字だけでは信頼ルールに一致しない）。
+                    // 展開は承認ではないので、この行に限って信頼判定の前に開く。
+                    // 開いた結果は次の走査で本体として現れ、通常の判定にかかる。
+                    // 緊急停止・ドライラン・自動承認オフでは一切押さない。
+                    val expandKey = card.approvalId.ifEmpty { key }
+                    seenExpandKeys.add(expandKey)
+                    val expandable = settings.openBackground && !settings.emergencyStopped &&
+                        !settings.dryRun && (settings.enabled || once)
+                    val attempts = expandAttempts[expandKey] ?: 0
+                    val lastAttemptAt = expandLastAttemptAt[expandKey]
+                    val retryReady = lastAttemptAt == null || now - lastAttemptAt >= EXPAND_RETRY_INTERVAL_MS
+                    when {
+                        expandable && attempts >= MAX_EXPAND_ATTEMPTS -> {
+                            nextWaiting[key] =
+                                pendingOf(parsed, card, PolicyReason.RETRY_EXHAUSTED, waiting[key], now)
+                            if (!waiting.containsKey(key)) {
+                                logs += log(parsed, LogResult.BLOCKED, now)
+                            }
+                        }
+                        expandable && expandToken == null && canClick && retryReady -> {
+                            expandToken = card.token
+                            expandAttempts[expandKey] = attempts + 1
+                            expandLastAttemptAt[expandKey] = now
+                            lastClickAt = now
+                            canClick = false
+                        }
+                        expandable -> {
+                            // 展開待ち（間隔制限・ほかの展開が先）。待機一覧には残さない。
+                        }
+                        else -> {
+                            val reason = when {
+                                settings.emergencyStopped -> PolicyReason.EMERGENCY
+                                !settings.enabled && !once -> PolicyReason.DISABLED
+                                else -> PolicyReason.UNTRUSTED
+                            }
+                            nextWaiting[key] = pendingOf(parsed, card, reason, waiting[key], now)
+                            if (!waiting.containsKey(key)) {
+                                logs += log(parsed, LogResult.WAITING, now)
+                            }
+                        }
+                    }
+                    continue
+                }
                 val decision = when {
                     settings.emergencyStopped -> PolicyDecision.Manual(PolicyReason.EMERGENCY)
                     !settings.enabled && !once -> PolicyDecision.Manual(PolicyReason.DISABLED)
@@ -155,6 +209,10 @@ class ApprovalEngine(
 
                         val logId = UUID.randomUUID().toString()
                         clicks += ClickCommand(card.token, settings.preferAlways && !once, logId)
+                        // 承認が1件進んだら展開試行を数え直す。同じ文言の review 行が
+                        // 消えずに次の承認へ移っても、前の試行回数で止まらないようにする。
+                        expandAttempts.clear()
+                        expandLastAttemptAt.clear()
                         logs += ApprovalLog(
                             id = logId,
                             ts = now,
@@ -212,6 +270,9 @@ class ApprovalEngine(
                 )
             }
 
+            // 消えた review 行の展開試行は捨てる（再び出たら最初から数える）。
+            expandAttempts.keys.retainAll(seenExpandKeys)
+            expandLastAttemptAt.keys.retainAll(seenExpandKeys)
             waiting.clear()
             waiting.putAll(nextWaiting)
             Outcome(
@@ -291,6 +352,8 @@ class ApprovalEngine(
         const val MAX_CLICKS_PER_WINDOW = 12
         const val MIN_CLICK_INTERVAL_MS = 700L
         const val MAX_CLICKS_PER_APPROVAL = 3
+        const val MAX_EXPAND_ATTEMPTS = 3
+        const val EXPAND_RETRY_INTERVAL_MS = 2_000L
         const val RETRY_AFTER_MS = 5_000L
 
         /** 再起動をまたいで復元した記録を抑止する時間。HandledStore の保存期間と揃える。 */
