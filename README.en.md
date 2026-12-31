@@ -49,7 +49,9 @@ This is the Android port of the desktop Chrome extension [muse-auto-approve](htt
 
 - **It never auto-approves purchases or payments.** They stay manual regardless of trust settings (only a tap on "Allow once" in the app approves them).
 - **It never auto-approves destructive actions** such as deletes or overwrites. Review and tap those yourself.
-- Unknown approval cards always stay manual. Purchases, destructive actions and unknown cards are never auto-approved, even in a trusted chat or with "Allow all".
+- **It never auto-approves actions that send secrets**, such as passwords, API keys or tokens.
+- Unknown approval cards, cards missing their type or destination, and contradictory cards always stay manual. Purchases, destructive actions, secret-sending actions and unknown/incomplete/contradictory cards are never auto-approved, even in a trusted chat or with "Allow all".
+- Risk checks look at the action name and body as well as the heading, so changing the heading does not bypass them.
 - Downloads, pop-up windows and sites other than Muse are not handled in-app (they are handed to an external browser or blocked).
 - It does not replace Muse's UI; it only displays the site in a WebView.
 - Official Muse integration is **detection and notification only**. It never taps Allow or Deny in the official app.
@@ -109,7 +111,7 @@ Pushing a `v*` tag makes `.github/workflows/release.yml` build a signed APK and 
 3. Settings → "Enable auto-approval". You must accept the risk notice.
 4. Choose the scope:
    - **Only trusted** (default): approve only the sites, chats and actions you trust.
-   - **Allow all**: approve every site navigation and action Muse asks for. Purchases and destructive actions stay manual.
+   - **Allow all**: approve every site navigation and action Muse asks for. Purchases, destructive actions, secret-sending actions and unknown/incomplete/contradictory cards stay manual.
 5. When an approval card appears, review it yourself first. If you want to trust it, use the pending list at the bottom: "Trust this site", "Trust this action" or "Trust this chat". The next one from the same source is approved automatically.
 6. If anything looks wrong, tap the status chip at the top or use "Emergency stop" in Settings to stop all auto-approval immediately.
 
@@ -117,14 +119,20 @@ Settings → "About" links to this README (Japanese / English) and the FAQ.
 
 ### Approval rules
 
+Decisions are fail-closed. A card is auto-approved only when it has the evidence required for its type and does not trigger a risk check.
+
 | Card type | Auto-approved when |
 | --- | --- |
-| Site navigation | It matches a trusted site (subdomains optional), or mode is "allow all" |
-| Upload | A trusted action rule names the destination site, or mode is "allow all" and "include actions" is on |
-| Tool action | A trusted action rule matches the tool name or policy (optionally scoped to a site), or mode is "allow all" and "include actions" is on |
+| Site navigation | It has access wording and a valid host, and matches a trusted site (subdomains optional) or mode is "allow all" |
+| Upload | It has the upload policy and a valid destination site, and matches a trusted action rule that names that site, or mode is "allow all" and "include actions" is on |
+| Tool action | It has a policy and action name, and matches a trusted action rule (tool name or policy, optionally scoped to a site), or mode is "allow all" and "include actions" is on |
 | Purchase / payment | Never auto-approved (only "Allow once") |
 | Destructive action | Never auto-approved |
-| Unknown card | Never auto-approved |
+| Sending secrets | Never auto-approved |
+| Unknown card | Never auto-approved (the type is not guessed from the heading or body alone) |
+| Incomplete or contradictory card | Never auto-approved (missing destination or policy, access and upload requested together, etc.) |
+
+A trusted chat applies only to cards that have a known type and all required information. It never covers unknown, incomplete or contradictory cards, or risky actions. The reason an approval was sent to manual review is shown in the pending list and in History.
 
 The app never clicks the same approval twice within 5 seconds, clicks at most one card per scan, waits at least 700 ms between clicks, and caps clicks at 12 per minute. A single approval is clicked at most 3 times before it falls back to manual. Approvals already handled stay handled across app restarts.
 
@@ -134,7 +142,7 @@ The app never clicks the same approval twice within 5 seconds, clicks at most on
 - **Open from the share sheet**: share a muse.ai URL from a browser and pick "Muse Auto Approve" to open it in the app. URLs from other sites are ignored, so external pages are never pulled into the WebView.
 - **Dry run**: turn on "Dry run" in Settings to evaluate rules without clicking anything. Matches are recorded in History as "Planned". Turn it off and approvals that were only planned can still be approved.
 - **Settings backup**: Settings → "Back up settings" exports and imports your trust rules and preferences as a JSON file. It stays on the device and contains no history, cookies or login data.
-- **Risk summary**: pending cards show a short line about what will happen ("Navigate to an external site", "Upload a file"). Purchases and destructive actions come first.
+- **Risk summary**: pending cards show a short line about what will happen ("Navigate to an external site", "Upload a file"). Purchases, destructive actions and secret-sending actions come first. The reason for manual review is shown as well.
 
 ## Differences from the Chrome extension
 
@@ -152,7 +160,7 @@ The app never clicks the same approval twice within 5 seconds, clicks at most on
 ## FAQ
 
 **Auto-approval does not happen.**
-Check, in order: (1) the status chip reads "Auto" (if it reads "Manual", enable it in Settings); (2) with "only trusted", whether you have trusted that site, action or chat; (3) purchases, destructive actions and unknown cards are always manual by design; (4) approving many cards in a short time temporarily falls back to manual as a runaway guard (12 per minute, 3 clicks per approval).
+Check, in order: (1) the status chip reads "Auto" (if it reads "Manual", enable it in Settings); (2) with "only trusted", whether you have trusted that site, action or chat; (3) purchases, destructive actions, secret-sending actions and unknown/incomplete/contradictory cards are always manual by design—check the reason shown in the pending list or History; (4) approving many cards in a short time temporarily falls back to manual as a runaway guard (12 per minute, 3 clicks per approval).
 
 **The Muse page is blank.**
 On some device/WebView combinations, Muse's layout collapses to zero height and the page renders blank (seen on OPPO CPH2699 / Android 16 / WebView 158). If the same URL opens fine in Chrome, this is the cause. From v0.1.2, the app measures the viewport height and corrects `h-dvh`-style layouts ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). If the page is still blank, report the device, Android version and WebView version on Issue #8. Card detection still works, so manual approval is possible even on a blank page.
@@ -195,6 +203,7 @@ It scans the DOM only while Muse is on screen. Scanning stops while the screen i
 - **On some devices the Muse screen is blank.** The WebView reports the CSS viewport height as 0, collapsing Muse's `h-dvh` layout (Chrome renders it correctly). From v0.1.2 the app detects this and supplies the measured height ([Issue #8](https://github.com/tonbiattack/muse-auto-approve-android/issues/8)). Devices where the correction does not apply may still show a blank page.
 - **It stops while the screen is off or the app is backgrounded.** See above.
 - **Official Muse integration is detection-only.** Detection on a real approval card is unverified, and it never clicks. It runs only while the user has enabled the AccessibilityService.
+- **Auto-approval is fail-closed.** The app infers the type, destination and risk from the card text, so changed Muse wording or cards missing information fall back to manual review. Cards whose heading, action name or body mentions risky words or secrets also stay manual (false positives are preferred over unsafe approvals).
 - Downloads, pop-ups and `target="_blank"` links do not open in the app.
 - Clearing the WebView's cookies requires signing in again. Uninstalling the app also clears settings and history.
 - Muse's UI can change. The card detection relies on selectors such as `data-testid="hatch-inline-approval-card"`.

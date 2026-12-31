@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tonbiattack.museautoapprove.R
 import com.tonbiattack.museautoapprove.data.ApprovalLog
+import com.tonbiattack.museautoapprove.data.LogResult
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -131,6 +132,19 @@ private fun HistoryRow(log: ApprovalLog) {
                         text = source,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                log.reason?.let { reason ->
+                    Text(
+                        text = reasonText(reason),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (log.result == LogResult.WAITING || log.result == LogResult.BLOCKED) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

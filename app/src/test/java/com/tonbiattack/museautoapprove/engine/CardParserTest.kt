@@ -27,11 +27,11 @@ class CardParserTest {
     }
 
     @Test
-    fun extracts_the_chat_name_from_japanese_text() {
+    fun extracts_the_chat_name_from_japanese_text_without_guessing_the_kind() {
         val parsed = CardParser.parse("このタスクは「毎朝のレポート」から実行されました。", null, null, null)
 
         assertEquals("毎朝のレポート", parsed.chat)
-        assertEquals(ApprovalKind.ACTION, parsed.kind)
+        assertEquals(ApprovalKind.UNKNOWN, parsed.kind)
     }
 
     @Test
@@ -77,5 +77,47 @@ class CardParserTest {
         assertEquals("", parsed.title)
         assertEquals("", parsed.action)
         assertEquals("|", parsed.key)
+    }
+
+    @Test
+    fun access_wording_without_a_host_is_missing_information() {
+        val parsed = CardParser.parse("Allow access to the page", null, null, null)
+
+        assertEquals(ApprovalKind.UNKNOWN, parsed.kind)
+        assertTrue(parsed.missingInfo)
+    }
+
+    @Test
+    fun upload_without_a_destination_site_is_missing_information() {
+        val parsed = CardParser.parse(
+            "Upload report.pdf",
+            null,
+            CardParser.UPLOAD_POLICY,
+            null,
+        )
+
+        assertEquals(ApprovalKind.UNKNOWN, parsed.kind)
+        assertTrue(parsed.missingInfo)
+    }
+
+    @Test
+    fun contradictory_access_and_upload_policy_is_ambiguous() {
+        val parsed = CardParser.parse(
+            "Allow access to github.com and upload report.pdf",
+            null,
+            CardParser.UPLOAD_POLICY,
+            "https://github.com/acme/repo",
+        )
+
+        assertEquals(ApprovalKind.UNKNOWN, parsed.kind)
+        assertTrue(parsed.ambiguous)
+    }
+
+    @Test
+    fun a_policy_without_a_title_is_missing_information() {
+        val parsed = CardParser.parse("", null, "connector.browser.click", null)
+
+        assertEquals(ApprovalKind.UNKNOWN, parsed.kind)
+        assertTrue(parsed.missingInfo)
     }
 }

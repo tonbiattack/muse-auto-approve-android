@@ -135,6 +135,7 @@ class ApprovalEngine(
                                     kind = parsed.kind,
                                     result = LogResult.PLANNED,
                                     selected = if (once) "once" else "",
+                                    reason = decision.reason,
                                 )
                             }
                             canClick = false
@@ -143,7 +144,7 @@ class ApprovalEngine(
                         if (attempts >= MAX_CLICKS_PER_APPROVAL) {
                             nextWaiting[key] = pendingOf(parsed, card, PolicyReason.RETRY_EXHAUSTED, waiting[key], now)
                             if (!waiting.containsKey(key)) {
-                                logs += log(parsed, LogResult.BLOCKED, now)
+                                logs += log(parsed, LogResult.BLOCKED, now, PolicyReason.RETRY_EXHAUSTED)
                             }
                             continue
                         }
@@ -166,6 +167,7 @@ class ApprovalEngine(
                             kind = parsed.kind,
                             result = LogResult.ALLOWED,
                             selected = if (once) "once" else "",
+                            reason = decision.reason,
                         )
                         if (once) allowOnceKeys.remove(key)
                         recordHandled(card, key, now)
@@ -180,8 +182,15 @@ class ApprovalEngine(
                         val previous = waiting[key]
                         nextWaiting[key] = pendingOf(parsed, card, decision.reason, previous, now)
                         if (previous == null) {
-                            val blocked = decision.reason == PolicyReason.PURCHASE || decision.reason == PolicyReason.DESTRUCTIVE
-                            logs += log(parsed, if (blocked) LogResult.BLOCKED else LogResult.WAITING, now)
+                            val blocked = decision.reason == PolicyReason.PURCHASE ||
+                                decision.reason == PolicyReason.DESTRUCTIVE ||
+                                decision.reason == PolicyReason.SENSITIVE
+                            logs += log(
+                                parsed,
+                                if (blocked) LogResult.BLOCKED else LogResult.WAITING,
+                                now,
+                                decision.reason,
+                            )
                         }
                     }
                 }
@@ -199,6 +208,7 @@ class ApprovalEngine(
                     site = item.site,
                     kind = item.kind,
                     result = LogResult.HANDLED,
+                    reason = item.reason,
                 )
             }
 
@@ -258,7 +268,12 @@ class ApprovalEngine(
         pageUrl = card.pageUrl,
     )
 
-    private fun log(parsed: ParsedCard, result: LogResult, now: Long): ApprovalLog = ApprovalLog(
+    private fun log(
+        parsed: ParsedCard,
+        result: LogResult,
+        now: Long,
+        reason: PolicyReason? = null,
+    ): ApprovalLog = ApprovalLog(
         ts = now,
         label = parsed.label,
         host = parsed.host,
@@ -268,6 +283,7 @@ class ApprovalEngine(
         site = parsed.site,
         kind = parsed.kind,
         result = result,
+        reason = reason,
     )
 
     companion object {

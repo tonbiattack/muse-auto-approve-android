@@ -251,8 +251,11 @@ fun reasonText(reason: PolicyReason): String = stringResource(
         PolicyReason.EMERGENCY -> R.string.reason_emergency
         PolicyReason.PURCHASE -> R.string.reason_purchase
         PolicyReason.DESTRUCTIVE -> R.string.reason_destructive
+        PolicyReason.SENSITIVE -> R.string.reason_sensitive
         PolicyReason.UNTRUSTED -> R.string.reason_untrusted
         PolicyReason.UNKNOWN -> R.string.reason_unknown
+        PolicyReason.INSUFFICIENT -> R.string.reason_insufficient
+        PolicyReason.AMBIGUOUS -> R.string.reason_ambiguous
         PolicyReason.RATE_LIMITED -> R.string.reason_rate_limited
         PolicyReason.RETRY_EXHAUSTED -> R.string.reason_retry_exhausted
     },
@@ -310,6 +313,8 @@ fun riskText(host: String, action: String, title: String, policy: String, kind: 
         stringResource(R.string.risk_purchase)
     } else if (Patterns.DESTRUCTIVE.containsMatchIn(headline)) {
         stringResource(R.string.risk_destructive)
+    } else if (Patterns.SENSITIVE.containsMatchIn(headline)) {
+        stringResource(R.string.risk_sensitive)
     } else {
         stringResource(
             when {

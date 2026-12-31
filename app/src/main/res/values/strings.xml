@@ -46,8 +46,11 @@
     <string name="reason_emergency">Emergency stop is on</string>
     <string name="reason_purchase">Purchases are never approved automatically</string>
     <string name="reason_destructive">Destructive actions need a manual approval</string>
+    <string name="reason_sensitive">Actions involving secrets or credentials need a manual approval</string>
     <string name="reason_untrusted">Not in the trusted list</string>
     <string name="reason_unknown">Unknown request, review it yourself</string>
+    <string name="reason_insufficient">The request type or destination is missing; review it yourself</string>
+    <string name="reason_ambiguous">The request is contradictory; review it yourself</string>
     <string name="reason_rate_limited">Too many approvals, waiting a moment</string>
     <string name="reason_retry_exhausted">The approval card did not respond</string>
 
@@ -229,4 +232,5 @@
     <string name="risk_unknown">Unrecognised request</string>
     <string name="risk_purchase">Purchase or checkout</string>
     <string name="risk_destructive">Destructive change</string>
+    <string name="risk_sensitive">Contains secrets or credentials</string>
 </resources>

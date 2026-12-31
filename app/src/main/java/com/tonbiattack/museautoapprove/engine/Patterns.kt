@@ -36,13 +36,22 @@ object Patterns {
 
     /** お金が動く操作。「今回だけ」以外では自動承認しない。 */
     val PURCHASE: Regex = Regex(
-        """(結帳|下訂單|購買|结账|结帐|下单|购买|想买|購入|注文|決済|支払|チェックアウト|買う|check ?out|place (?:an )?order|purchase|\bbuy\b)""",
+        """(結帳|下訂單|購買|结账|结帐|下单|购买|想买|購入|注文|決済|支払|支払い|送金|振込|チャージ|課金|チェックアウト|買う|check ?out|place (?:an )?order|purchase|\bbuy\b|\bpay\b|payment|checkout|subscribe|subscription|transfer (?:money|funds)|\bwire\b|결제|구매|주문|송금)""",
         IGNORE_CASE,
     )
 
     /** 破壊的な操作。設定に関係なく自動承認しない。 */
     val DESTRUCTIVE: Regex = Regex(
-        """(削除|消去|破棄|上書き|初期化|ゴミ箱|删除|刪除|清除|覆寫|覆盖|格式化|清空|\bdelete\b|\bremove\b|\btrash\b|\bdestroy\b|\bwipe\b|\boverwrite\b|\berase\b)""",
+        """(削除|消去|破棄|上書き|初期化|ゴミ箱|リセット|無効化|取り消し|删除|刪除|清除|覆寫|覆盖|格式化|清空|重置|撤销|撤銷|\bdelete\b|\bremove\b|\btrash\b|\bdestroy\b|\bwipe\b|\boverwrite\b|\berase\b|\bdrop\b|\btruncate\b|\bpurge\b|\breset\b|\brevoke\b|\buninstall\b|\bdeactivate\b|삭제|초기화|제거)""",
+        IGNORE_CASE,
+    )
+
+    /**
+     * 機密情報・認証情報。これを含む承認は、送信・共有・アップロードの文脈に限らず
+     * 自動承認しない（誤って外部へ出さないため安全側に倒す）。
+     */
+    val SENSITIVE: Regex = Regex(
+        """(パスワード|合言葉|認証情報|認証コード|秘密鍵|アクセストークン|アクセスキー|APIキー|クレジットカード|カード番号|銀行口座|口座番号|マイナンバー|個人情報|生年月日|免許証|パスポート|暗証番号|ワンタイム|password|passcode|credential|secret key|api[ _-]?key|access[ _-]?token|refresh[ _-]?token|bearer|private key|credit card|card number|bank account|social security|\bssn\b|passport|personal data|\bpii\b|\botp\b|two[- ]factor|2fa|비밀번호|비밀 키|신용카드|주민등록)""",
         IGNORE_CASE,
     )
 }

@@ -46,8 +46,11 @@
     <string name="reason_emergency">緊急停止中</string>
     <string name="reason_purchase">購入・決済は自動承認しません</string>
     <string name="reason_destructive">破壊的な操作は手動で確認してください</string>
+    <string name="reason_sensitive">機密情報・認証情報を含む操作は手動で確認してください</string>
     <string name="reason_untrusted">信頼リストにありません</string>
     <string name="reason_unknown">不明な要求です。内容を確認してください</string>
+    <string name="reason_insufficient">承認の種類や宛先が足りないため手動で確認してください</string>
+    <string name="reason_ambiguous">承認の内容が矛盾しているため手動で確認してください</string>
     <string name="reason_rate_limited">承認が続いたため待機中</string>
     <string name="reason_retry_exhausted">承認カードが反応しませんでした</string>
 
@@ -229,4 +232,5 @@
     <string name="risk_unknown">内容を判別できない要求です</string>
     <string name="risk_purchase">購入・決済です</string>
     <string name="risk_destructive">破壊的な変更です</string>
+    <string name="risk_sensitive">機密情報・認証情報を含みます</string>
 </resources>

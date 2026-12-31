@@ -2,6 +2,7 @@ package com.tonbiattack.museautoapprove.engine
 
 import com.tonbiattack.museautoapprove.core.Hosts
 import com.tonbiattack.museautoapprove.data.ApprovalKind
+import kotlinx.serialization.Serializable
 
 /** 画面から集めた承認カード1枚。 */
 data class ApprovalCard(
@@ -32,6 +33,12 @@ data class ParsedCard(
     val policy: String,
     val site: String,
     val kind: ApprovalKind,
+    /** 判定に使う本文。危険な操作の確認に使う。 */
+    val body: String = "",
+    /** 承認の種類や宛先が足りず、自動承認の根拠として不十分。 */
+    val missingInfo: Boolean = false,
+    /** 複数の種類・宛先が同時に現れ、どれを承認するか一意に決められない。 */
+    val ambiguous: Boolean = false,
 ) {
     /** 同じ承認を指すための主語。 */
     val subject: String get() = host.ifEmpty { policy.ifEmpty { action } }
@@ -63,6 +70,7 @@ data class PendingApproval(
 )
 
 /** 自動承認しなかった理由。手動承認待ちの説明に使う。 */
+@Serializable
 enum class PolicyReason {
     ALLOWED_ONCE,
     TRUSTED_CHAT,
@@ -73,8 +81,11 @@ enum class PolicyReason {
     EMERGENCY,
     PURCHASE,
     DESTRUCTIVE,
+    SENSITIVE,
     UNTRUSTED,
     UNKNOWN,
+    INSUFFICIENT,
+    AMBIGUOUS,
     RATE_LIMITED,
     RETRY_EXHAUSTED,
 }

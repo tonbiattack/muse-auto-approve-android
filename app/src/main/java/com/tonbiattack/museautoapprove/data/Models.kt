@@ -1,6 +1,7 @@
 package com.tonbiattack.museautoapprove.data
 
 import com.tonbiattack.museautoapprove.core.Hosts
+import com.tonbiattack.museautoapprove.engine.PolicyReason
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -106,6 +107,8 @@ data class ApprovalLog(
     val kind: ApprovalKind = ApprovalKind.UNKNOWN,
     val result: LogResult = LogResult.WAITING,
     val selected: String = "",
+    /** 自動承認・手動確認に回した理由。古い履歴には無いので null 許容。 */
+    val reason: PolicyReason? = null,
 )
 
 /** 入力値の正規化。壊れた設定や古い設定を読み込んでも安全に動かすための処理。 */

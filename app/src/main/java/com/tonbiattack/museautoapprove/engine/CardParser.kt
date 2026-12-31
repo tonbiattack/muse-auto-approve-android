@@ -44,7 +44,8 @@ object CardParser {
             body.substringBefore('?').substringBefore('？')
         }.take(120).trim()
 
-        val host = if (ACCESS_RE.containsMatchIn(title)) {
+        val accessIntent = ACCESS_RE.containsMatchIn(title)
+        val host = if (accessIntent) {
             HOST_RE.find(title)?.value.orEmpty().lowercase()
         } else {
             ""
@@ -60,14 +61,56 @@ object CardParser {
         }
 
         val policyText = policy.orEmpty().trim()
-        val uploadSite = if (host.isEmpty() && policyText == UPLOAD_POLICY) Hosts.normalize(site) else ""
-        val action = if (host.isEmpty() && uploadSite.isEmpty()) title else ""
+        val uploadIntent = policyText == UPLOAD_POLICY
+        val uploadSite = if (uploadIntent) Hosts.normalize(site) else ""
+        val hasTitle = title.isNotEmpty()
 
-        val kind = when {
-            host.isNotEmpty() -> ApprovalKind.NAVIGATION
-            uploadSite.isNotEmpty() -> ApprovalKind.UPLOAD
-            action.isNotEmpty() || policyText.isNotEmpty() -> ApprovalKind.ACTION
-            else -> ApprovalKind.UNKNOWN
+        // fail-closed: 明示的な根拠が揃ったカードだけを NAVIGATION / UPLOAD / ACTION とし、
+        // 情報不足・矛盾・根拠のない本文は UNKNOWN にして自動承認の対象から外す。
+        var missingInfo = false
+        var ambiguous = false
+        val kind: ApprovalKind
+        val action: String
+        when {
+            accessIntent && uploadIntent -> {
+                ambiguous = true
+                kind = ApprovalKind.UNKNOWN
+                action = title
+            }
+            host.isNotEmpty() -> {
+                kind = ApprovalKind.NAVIGATION
+                action = ""
+            }
+            uploadIntent -> {
+                if (uploadSite.isEmpty()) {
+                    missingInfo = true
+                    kind = ApprovalKind.UNKNOWN
+                    action = title
+                } else {
+                    kind = ApprovalKind.UPLOAD
+                    action = ""
+                }
+            }
+            accessIntent -> {
+                // 「〜にアクセス」と書いてあるのに宛先ホストが取れない。
+                missingInfo = true
+                kind = ApprovalKind.UNKNOWN
+                action = title
+            }
+            policyText.isNotEmpty() -> {
+                if (hasTitle) {
+                    kind = ApprovalKind.ACTION
+                    action = title
+                } else {
+                    missingInfo = true
+                    kind = ApprovalKind.UNKNOWN
+                    action = ""
+                }
+            }
+            else -> {
+                kind = ApprovalKind.UNKNOWN
+                action = title
+            }
         }
 
         return ParsedCard(
@@ -75,9 +118,12 @@ object CardParser {
             chat = chat,
             title = title,
             action = action,
-            policy = if (host.isEmpty()) policyText else "",
+            policy = if (host.isEmpty() || ambiguous) policyText else "",
             site = uploadSite,
             kind = kind,
+            body = body,
+            missingInfo = missingInfo,
+            ambiguous = ambiguous,
         )
     }
 }

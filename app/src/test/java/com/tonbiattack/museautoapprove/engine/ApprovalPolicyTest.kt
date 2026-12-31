@@ -291,4 +291,97 @@ class ApprovalPolicyTest {
             ApprovalPolicy.decide(purchase, settings(), allowOnce = true),
         )
     }
+
+    @Test
+    fun sensitive_operations_are_manual_even_in_all_mode() {
+        val card = ParsedCard(
+            host = "",
+            chat = "Daily",
+            title = "Send the API key",
+            action = "Send the API key",
+            policy = "connector.slack.post",
+            site = "",
+            kind = ApprovalKind.ACTION,
+        )
+        val trusted = settings(
+            mode = ApprovalMode.ALL,
+            includeActions = true,
+            chats = listOf(ChatRule(name = "Daily")),
+            actions = listOf(ActionRule(title = "Send the API key")),
+        )
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.SENSITIVE), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun risky_words_hidden_in_the_body_or_action_are_not_bypassed_by_a_safe_title() {
+        val card = navigation.copy(
+            title = "Open report",
+            action = "Open report",
+            body = "This will delete the production database",
+        )
+        val trusted = settings(
+            mode = ApprovalMode.ALL,
+            chats = listOf(ChatRule(name = "Daily")),
+            sites = listOf(SiteRule(host = "api.github.com")),
+        )
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.DESTRUCTIVE), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun missing_information_is_manual_regardless_of_trusted_settings() {
+        val card = navigation.copy(host = "", chat = "Daily", missingInfo = true)
+        val trusted = settings(
+            mode = ApprovalMode.ALL,
+            chats = listOf(ChatRule(name = "Daily")),
+            sites = listOf(SiteRule(host = "github.com", includeSubdomains = true)),
+        )
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.INSUFFICIENT), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun contradictory_cards_are_manual_regardless_of_trusted_settings() {
+        val card = navigation.copy(chat = "Daily", ambiguous = true)
+        val trusted = settings(
+            mode = ApprovalMode.ALL,
+            chats = listOf(ChatRule(name = "Daily")),
+            sites = listOf(SiteRule(host = "api.github.com")),
+        )
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.AMBIGUOUS), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun trusted_chat_does_not_approve_an_upload_without_a_destination() {
+        val card = upload.copy(site = "", chat = "Daily")
+        val trusted = settings(chats = listOf(ChatRule(name = "Daily")))
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.INSUFFICIENT), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun trusted_chat_does_not_approve_an_action_without_a_policy() {
+        val card = ParsedCard(
+            host = "",
+            chat = "Daily",
+            title = "Run tests",
+            action = "Run tests",
+            policy = "",
+            site = "",
+            kind = ApprovalKind.ACTION,
+        )
+        val trusted = settings(chats = listOf(ChatRule(name = "Daily")))
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.INSUFFICIENT), ApprovalPolicy.decide(card, trusted, false))
+    }
+
+    @Test
+    fun a_site_rule_never_approves_non_navigation_cards() {
+        val trusted = settings(sites = listOf(SiteRule(host = "github.com")))
+        val card = upload.copy(host = "github.com")
+
+        assertEquals(PolicyDecision.Manual(PolicyReason.UNTRUSTED), ApprovalPolicy.decide(card, trusted, false))
+    }
 }
