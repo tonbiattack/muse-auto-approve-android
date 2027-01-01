@@ -15,8 +15,6 @@
   var CARD_SELECTOR = '[data-testid="hatch-inline-approval-card"]:not([data-hatch-background-approval-surface="true"])';
   var BACKGROUND_SURFACE_SELECTOR =
     '[data-testid="hatch-inline-approval-card"][data-hatch-background-approval-surface="true"], [data-hatch-background-approval-surface]';
-  var APPROVAL_SURFACE_SELECTOR =
-    '[data-testid="hatch-inline-approval-card"], [data-hatch-approval-surface], [data-hatch-background-approval-surface]';
   var PANEL_CARD_SELECTOR = '[data-testid="hatch-inline-approval-card"][data-hatch-approval-surface="panel"]';
   var SUB_APPROVAL_SELECTOR = '[role="button"][aria-expanded]';
   var PRIMARY_SELECTOR = '[data-hatch-approval-primary-action="true"]';
@@ -271,25 +269,17 @@
     };
   }
 
-  function previewDescriptor(preview, surface, reviewRow) {
+  function previewDescriptor(preview) {
     var token = tokenFor(preview);
-    RT.tokens.set(token, {
-      node: preview, body: preview, buttons: null, preview: true, reviewRow: reviewRow
-    });
-    // review 行だけ行全体の文字・属性を使う。panel のプレビューは従来どおり
-    // ボタン自身だけを見る（カード本体の文字で判定を変えない）。
-    var holder = reviewRow || preview;
-    function attr(name) {
-      return preview.getAttribute(name) || holder.getAttribute(name) || '';
-    }
+    RT.tokens.set(token, { node: preview, body: preview, buttons: null, preview: true });
     return {
       t: token,
-      text: textOf(holder) || textOf(preview),
+      text: textOf(preview),
       heading: '',
-      policy: attr(POLICY_ATTR),
-      site: attr(SITE_ATTR),
-      approvalId: attr(ID_ATTR),
-      surface: surface || 'panel',
+      policy: preview.getAttribute(POLICY_ATTR) || '',
+      site: preview.getAttribute(SITE_ATTR) || '',
+      approvalId: preview.getAttribute(ID_ATTR) || '',
+      surface: 'panel',
       preview: true,
       hasAlways: false,
       hasOnce: false,
@@ -297,37 +287,12 @@
     };
   }
 
-  // 入力欄の上に出る「一項工作需要檢閱 / 檢閱」行。開くと承認カードが出る
-  // 形態が実機で確認された。ただし「檢閱」単体のボタンは一般の閲覧操作にも
-  // 出るので、行全体に「需要檢閱」級の具体的な文言がある場合だけ対象にする。
-  var REVIEW_ROW_TEXT = /(需要檢閱|需要審閱|需要审阅|needs review|review required|レビューが必要|承認が必要|確認が必要)/i;
-  var REVIEW_ACTION_TEXT = /^(檢閱|審閱|审阅|review|レビュー|確認(?:する)?|開く|表示)$/i;
-  var BACKGROUND_ACTION_TEXT = /^(確認(?:する)?|檢閱|審閱|审阅|review|レビュー|開く|表示)$/i;
-  var BACKGROUND_REVIEW_TEXT = /(需要檢閱|需要審閱|需要审阅|needs review|review required|レビューが必要|承認が必要)/i;
-
-  // Compact review row observed on Android: a marked div with separate
-  // title and action wrappers. Its native review button has no aria-expanded.
-  function markedReviewButton(row) {
-    if (!RT.regex || row.tagName !== 'DIV' || !matchesAny(row, APPROVAL_SURFACE_SELECTOR) ||
-        row.childElementCount !== 2 || row.querySelector(PRIMARY_SELECTOR)) return null;
-    var first = row.firstElementChild;
-    var last = row.lastElementChild;
-    if (first.tagName !== 'DIV' || last.tagName !== 'DIV' ||
-        first.childElementCount !== 1 || last.childElementCount !== 1) return null;
-    var title = first.firstElementChild;
-    var button = last.firstElementChild;
-    if (title.tagName !== 'P' || button.tagName !== 'BUTTON' ||
-        row.querySelectorAll(BUTTON_SELECTOR + ', a[href]').length !== 1) return null;
-    if (button.hasAttribute('aria-expanded') || button.hasAttribute('aria-haspopup') ||
-        button.hasAttribute('aria-controls') || button.closest('[hidden], [inert], [aria-hidden="true"]') ||
-        (button.form && button.type === 'submit')) return null;
-    return REVIEW_ROW_TEXT.test(title.textContent || '') &&
-      REVIEW_ACTION_TEXT.test(buttonLabel(button)) && isClickable(button) ? button : null;
-  }
-
   // 別チャット・スケジュールの承認は「Muse 承認が必要です」のような
   // バックグラウンド承認バナーとして出る。上流と同じく surface 内の
   // 開くためのボタンだけを押す。許可/拒否ボタンは絶対に展開扱いしない。
+  var BACKGROUND_ACTION_TEXT = /^(確認(?:する)?|檢閱|審閱|审阅|review|レビュー|開く|表示)$/i;
+  var BACKGROUND_REVIEW_TEXT = /(需要檢閱|需要審閱|需要审阅|needs review|review required|レビューが必要|承認が必要)/i;
+
   function backgroundReviewButton(row) {
     if (!RT.regex || !matchesAny(row, BACKGROUND_SURFACE_SELECTOR) ||
         row.closest('[hidden], [inert], [aria-hidden="true"]')) return null;
@@ -346,6 +311,29 @@
       if (opensApproval) return button;
     }
     return null;
+  }
+
+  function backgroundPreviewDescriptor(button, surface) {
+    var token = tokenFor(button);
+    RT.tokens.set(token, {
+      node: button, body: button, buttons: null, preview: true, backgroundSurface: surface
+    });
+    function attr(name) {
+      return button.getAttribute(name) || surface.getAttribute(name) || '';
+    }
+    return {
+      t: token,
+      text: textOf(surface) || textOf(button),
+      heading: '',
+      policy: attr(POLICY_ATTR),
+      site: attr(SITE_ATTR),
+      approvalId: attr(ID_ATTR),
+      surface: 'background',
+      preview: true,
+      hasAlways: false,
+      hasOnce: false,
+      u: String(location.href || '').slice(0, 500)
+    };
   }
 
   function collect() {
@@ -405,28 +393,13 @@
       }
     }
 
-    // ほかのチャットの承認は、入力欄の上に畳まれた「需要檢閱」行として
-    // 出ることがある。そのままでは許可ボタンが見えないので、プレビューとして
-    // 開いてから判定する。構造と文言が厳密に一致する行だけを対象にする。
-    var markedRows = document.querySelectorAll(APPROVAL_SURFACE_SELECTOR);
-    for (var m = 0; m < markedRows.length; m++) {
-      // すでに本体として見えているカードの中の行は二重に開かない。
-      var hostCard = markedRows[m].closest(CARD_SELECTOR);
-      if (hostCard && hostCard !== markedRows[m]) continue;
-      var review = markedReviewButton(markedRows[m]);
-      if (review && !seen.has(review)) {
-        out.push(previewDescriptor(review, 'review', markedRows[m]));
-        seen.add(review);
-      }
-    }
-
-    // 日本語UIの「Muse 承認が必要です」バナーは上の厳密な review 行の形に
-    // ならないことがあるため、surface 内の開くボタンを直接プレビュー扱いにする。
+    // 日本語UIの「Muse 承認が必要です」バナーは、surface 内の開くボタンを
+    // プレビュー扱いにしてから判定する。許可/拒否ボタンは展開扱いしない。
     var backgroundRows = document.querySelectorAll(BACKGROUND_SURFACE_SELECTOR);
     for (var b = 0; b < backgroundRows.length; b++) {
       var background = backgroundReviewButton(backgroundRows[b]);
       if (background && !seen.has(background)) {
-        out.push(previewDescriptor(background, 'review', backgroundRows[b]));
+        out.push(backgroundPreviewDescriptor(background, backgroundRows[b]));
         seen.add(background);
       }
     }
@@ -584,11 +557,8 @@
         return;
       }
       if (action.a === 'expand') {
-        // 展開は中身を読むための操作。review 行は実行直前にもう一度、
-        // 同じ構造・文言のボタンであることを確認してから押す。
-        if (!entry.preview) return;
-        if (entry.reviewRow && markedReviewButton(entry.reviewRow) !== entry.node &&
-            backgroundReviewButton(entry.reviewRow) !== entry.node) return;
+        // バックグラウンド承認バナーは、実行直前にもう一度同じ開くボタンかを確認する。
+        if (entry.backgroundSurface && backgroundReviewButton(entry.backgroundSurface) !== entry.node) return;
         if (isClickable(entry.node)) entry.node.click();
         return;
       }
