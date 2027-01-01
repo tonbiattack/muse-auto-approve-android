@@ -101,6 +101,17 @@ class ApprovalEngine(
                 if (recentlyHandled(card, key, now)) continue
 
                 val once = allowOnceKeys.contains(key)
+                // 背景バナーは本文に承認情報がなく政策判定できないため、展開だけは
+                // 設定に従って先に行う。PR #26 の review 行展開は削除済み。
+                if (card.preview && card.surface == "background") {
+                    if (settings.enabled && !settings.emergencyStopped &&
+                        settings.openBackground && expandToken == null && canClick) {
+                        expandToken = card.token
+                        lastClickAt = now
+                        canClick = false
+                    }
+                    continue
+                }
                 val decision = when {
                     settings.emergencyStopped -> PolicyDecision.Manual(PolicyReason.EMERGENCY)
                     !settings.enabled && !once -> PolicyDecision.Manual(PolicyReason.DISABLED)

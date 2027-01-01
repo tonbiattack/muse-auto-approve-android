@@ -18,7 +18,15 @@ class ApprovalEngineTest {
         approvalId: String = "",
         preview: Boolean = false,
         heading: String = "",
-    ) = ApprovalCard(token = token, text = text, heading = heading, approvalId = approvalId, preview = preview)
+        surface: String = "",
+    ) = ApprovalCard(
+        token = token,
+        text = text,
+        heading = heading,
+        approvalId = approvalId,
+        preview = preview,
+        surface = surface,
+    )
 
     @Test
     fun approves_an_allowed_card_once() {
@@ -55,6 +63,31 @@ class ApprovalEngineTest {
         assertEquals(7, outcome.expandToken)
         assertTrue(outcome.clicks.isEmpty())
         assertTrue(outcome.pending.isEmpty())
+    }
+
+    @Test
+    fun background_preview_cards_are_expanded_before_policy_check() {
+        val outcome = ApprovalEngine().evaluate(
+            listOf(card("Muse 承認が必要です 確認", token = 7, preview = true, surface = "background")),
+            all,
+            now = 100_000L,
+        )
+
+        assertEquals(7, outcome.expandToken)
+        assertTrue(outcome.clicks.isEmpty())
+        assertTrue(outcome.pending.isEmpty())
+    }
+
+    @Test
+    fun background_preview_cards_are_ignored_when_opening_is_disabled() {
+        val outcome = ApprovalEngine().evaluate(
+            listOf(card("Muse 承認が必要です 確認", token = 7, preview = true, surface = "background")),
+            all.copy(openBackground = false),
+            now = 100_000L,
+        )
+
+        assertNull(outcome.expandToken)
+        assertTrue(outcome.clicks.isEmpty())
     }
 
     @Test
