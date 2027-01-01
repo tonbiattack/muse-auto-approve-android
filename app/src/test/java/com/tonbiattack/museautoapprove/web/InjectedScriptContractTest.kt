@@ -43,6 +43,13 @@ class InjectedScriptContractTest {
     }
 
     @Test
+    fun background_approval_banner_is_supported() {
+        assertTrue(script.contains("function backgroundReviewButton"))
+        assertTrue(script.contains("data-hatch-background-approval-surface"))
+        assertTrue(script.contains("BACKGROUND_REVIEW_TEXT"))
+    }
+
+    @Test
     fun plain_text_is_not_logged() {
         // カード本文やチャット名を logcat に流さない。
         assertTrue(!script.contains("console.log(payload"))

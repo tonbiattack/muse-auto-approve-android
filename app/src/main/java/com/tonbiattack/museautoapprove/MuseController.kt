@@ -307,7 +307,9 @@ class MuseController(private val context: Context) {
         }
         if (webView == null) return
         pageError.value = false
-        requestScan()
+        // WebView の再開時にスクリプトが失われていても復帰できるよう、
+        // 走査だけでなく注入・設定・走査をまとめてやり直す。
+        inject()
     }
 
     private fun refreshMonitoring() {
