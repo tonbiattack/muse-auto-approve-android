@@ -186,16 +186,21 @@
     if (!RT.regex) return null;
     var always = null;
     var once = null;
+    var menu = scope.querySelector(MENU_SELECTOR);
     var nodes = scope.querySelectorAll(BUTTON_SELECTOR);
     for (var i = 0; i < nodes.length; i++) {
       var b = nodes[i];
       if (!isClickable(b)) continue;
       var text = buttonLabel(b);
+      // メニューを開くだけのボタンを「今回だけ許可」と取り違えない。
+      // 取り違えると、許可せずメニューを開いたままにして承認が進まなくなる。
+      var menuTrigger = b.hasAttribute('aria-haspopup') || b.hasAttribute('aria-expanded');
+      if (menuTrigger) continue;
       if (!always && RT.regex.always.test(text)) always = b;
       else if (!once && (RT.regex.once.test(text) || matchesAny(b, PRIMARY_SELECTOR))) once = b;
     }
-    if (!always && !once) return null;
-    return { always: always, once: once, menu: scope.querySelector(MENU_SELECTOR) };
+    if (!always && !once && !menu) return null;
+    return { always: always, once: once, menu: menu };
   }
 
   function hasDeny(scope) {
@@ -434,6 +439,12 @@
 
   /* ------------------------------ clicking ------------------------------ */
 
+  function closeMenu(menu) {
+    if (menu && menu.getAttribute('aria-expanded') === 'true') {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
+  }
+
   // メニューを開いて、条件に合う項目が出るまで待つ（最大 MENU_WAIT_MS）。
   function openMenuItem(menu, test) {
     return new Promise(function (resolve) {
@@ -455,15 +466,12 @@
               return;
             }
           }
-          clearInterval(timer);
-          resolve(null);
-          return;
         }
         if (waited >= MENU_WAIT_MS) {
           clearInterval(timer);
-          if (menu.getAttribute('aria-expanded') === 'true') {
-            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-          }
+          // 目的の項目が無いときはメニューを閉じてから戻す。開いたままにすると
+          // 元の許可ボタンが覆われ、次の走査でも同じカードを押せなくなる。
+          closeMenu(menu);
           resolve(null);
         }
       }, 100);
@@ -484,7 +492,10 @@
       var alwaysItem = await openMenuItem(buttons.menu, function (label) {
         return RT.regex.always.test(label);
       });
-      return alwaysItem ? clickAndReport(alwaysItem, 'always') : 'gone';
+      if (alwaysItem) return clickAndReport(alwaysItem, 'always');
+      // メニューに「常に許可」が無くても、画面に見えている単発の許可は押す。
+      // ここで諦めると、単発ボタンしか出さないカードが永久に承認されない。
+      await new Promise(function (resolve) { setTimeout(resolve, 100); });
     }
 
     // 「今回だけ」しか選んでいないのに「常に許可」を押すと権限が強くなるため、
@@ -494,6 +505,22 @@
         return RT.regex.once.test(label) && !RT.regex.always.test(label);
       });
       return onceItem ? clickAndReport(onceItem, 'once') : 'gone';
+    }
+
+    // 許可ボタン自体がメニューを開くだけのカードもある。選択肢が画面に無いので、
+    // メニューを開いて許可項目を探す（常に許可を優先、無ければ今回だけ）。
+    if (!buttons.always && !buttons.once && buttons.menu && isClickable(buttons.menu)) {
+      if (preferAlways) {
+        var menuAlways = await openMenuItem(buttons.menu, function (label) {
+          return RT.regex.always.test(label);
+        });
+        if (menuAlways) return clickAndReport(menuAlways, 'always');
+        await new Promise(function (resolve) { setTimeout(resolve, 100); });
+      }
+      var menuItem = await openMenuItem(buttons.menu, function (label) {
+        return RT.regex.once.test(label) && !RT.regex.always.test(label);
+      });
+      return menuItem ? clickAndReport(menuItem, 'once') : 'gone';
     }
 
     var target = preferAlways ? (buttons.always || buttons.once) : buttons.once;

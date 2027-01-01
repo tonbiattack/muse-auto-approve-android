@@ -534,6 +534,10 @@ class MuseController(private val context: Context) {
         "window.__MAA_ANDROID_RUNTIME__ && window.__MAA_ANDROID_RUNTIME__.scan(true)"
 
     private fun onCardsJson(payload: String) {
+        if (monitoring.value.isMonitoring) {
+            // 復帰後の最初の走査が届いたら「中断していました」表示を消す。
+            monitoringInterrupted.value = false
+        }
         val cards = runCatching { json.decodeFromString<List<RawCard>>(payload) }.fold(
             onSuccess = { raw -> raw.map { it.toCard() } },
             onFailure = { error ->

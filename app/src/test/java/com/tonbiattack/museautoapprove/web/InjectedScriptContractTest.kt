@@ -36,6 +36,13 @@ class InjectedScriptContractTest {
     }
 
     @Test
+    fun menu_trigger_is_not_treated_as_once() {
+        assertTrue(script.contains("var menuTrigger = b.hasAttribute('aria-haspopup')"))
+        assertTrue(script.contains("function closeMenu(menu)"))
+        assertTrue(script.contains("await new Promise(function (resolve) { setTimeout(resolve, 100); })"))
+    }
+
+    @Test
     fun plain_text_is_not_logged() {
         // カード本文やチャット名を logcat に流さない。
         assertTrue(!script.contains("console.log(payload"))
