@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -173,34 +172,27 @@ fun StatusChip(settings: AppSettings, onClick: () -> Unit) {
         container = MaterialTheme.colorScheme.surfaceVariant
         content = MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Box(
+    Row(
         modifier = Modifier
-            .height(48.dp)
+            .padding(horizontal = 2.dp)
             .clip(RoundedCornerShape(50))
+            .background(container)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(container)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(content),
-            )
-            Text(
-                text = stringResource(textRes),
-                style = MaterialTheme.typography.labelMedium,
-                color = content,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(content),
+        )
+        Text(
+            text = stringResource(textRes),
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 

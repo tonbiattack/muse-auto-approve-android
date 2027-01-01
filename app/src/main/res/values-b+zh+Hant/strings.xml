@@ -24,7 +24,6 @@
     <string name="action_reload">重新載入</string>
     <string name="action_delete">刪除</string>
     <string name="action_cancel">取消</string>
-    <string name="action_more">瀏覽器控制項</string>
     <string name="action_add">新增</string>
     <string name="label_unknown">未知請求</string>
     <string name="upload_to">上傳到 %1$s</string>
